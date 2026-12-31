@@ -93,9 +93,61 @@ body {
   animation: pulse-soft 1.8s ease-in-out infinite;
 }
 
-.leaflet-div-icon.ogn-glider-divicon {
+.leaflet-div-icon.ogn-glider-divicon,
+.leaflet-div-icon.weather-pin-divicon {
   background: transparent;
   border: none;
+}
+
+.weather-pin {
+  position: relative;
+  width: 28px;
+  height: 40px;
+}
+
+.weather-pin__pulse {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgb(251 191 36 / 0.35);
+  animation: weather-pin-pulse 1.8s ease-out infinite;
+}
+
+.weather-pin__head {
+  position: absolute;
+  left: 6px;
+  top: 4px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff7d6;
+  border-radius: 999px;
+  background: #d97706;
+  box-shadow: 0 0 0 2px rgb(15 23 42 / 0.45);
+}
+
+.weather-pin__stem {
+  position: absolute;
+  left: 12px;
+  top: 18px;
+  width: 4px;
+  height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(#d97706, #92400e);
+  box-shadow: 0 0 0 1px rgb(15 23 42 / 0.35);
+}
+
+@keyframes weather-pin-pulse {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
 }
 
 .ogn-marker {

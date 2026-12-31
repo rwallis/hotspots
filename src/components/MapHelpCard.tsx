@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-const STORAGE_KEY = "hotspots.mapHelp.dismissed.v3";
+const STORAGE_KEY = "hotspots.mapHelp.dismissed.v4";
 
 type MapHelpCardProps = {
   onDismiss: () => void;
@@ -84,7 +84,8 @@ export default function MapHelpCard({ onDismiss }: MapHelpCardProps) {
                 weather panel to choose a{" "}
                 <strong className="text-slate-100">glider forecast</strong> or{" "}
                 <strong className="text-slate-100">cloud street wave</strong>. Both use day
-                cards with stars and an hour-by-hour table.
+                cards with stars and an hour-by-hour table. An amber pin marks the
+                forecast location.
               </li>
               <li>
                 <strong className="text-slate-100">FAA sectional</strong> — choose{" "}
@@ -132,6 +133,29 @@ export default function MapHelpCard({ onDismiss }: MapHelpCardProps) {
                   <li>
                     Use Layers on the right for the basemap, sectional chart, hotspots,
                     live traffic, and the weather forecast panel. Tap Hide to collapse Layers.
+                  </li>
+                </ul>
+              </div>
+              <div>
+                <p className="font-semibold text-slate-200">Weather forecast</p>
+                <ul className="mt-1.5 list-inside list-disc space-y-1 text-slate-400">
+                  <li>
+                    Turn on <strong className="text-slate-300">Weather forecast</strong> in
+                    Layers. An amber pin appears at the map center — that is where the
+                    forecast applies.
+                  </li>
+                  <li>
+                    Click the map to move the pin. The glider forecast and cloud street
+                    wave both reload for that point. The pin stays put when you pan.
+                  </li>
+                  <li>
+                    Use <strong className="text-slate-300">Map center</strong> in the
+                    weather panel to drop the pin back at the current map center.
+                  </li>
+                  <li>
+                    Choose <strong className="text-slate-300">Glider forecast</strong> or{" "}
+                    <strong className="text-slate-300">Cloud street wave</strong>. Day
+                    cards show stars; pick a day for the hour-by-hour table.
                   </li>
                 </ul>
               </div>

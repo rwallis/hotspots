@@ -111,15 +111,16 @@ You do **not** need to set `PORT` — Railway injects it; the app reads it via `
 - **Node 20** via `.node-version`
 - **Install:** `npm install --include=dev` (dev deps needed for TypeScript/Tailwind build; avoids strict `npm ci` lockfile failures on Railway)
 - **Build:** `npm run build` (runs `prisma generate` + Next.js build)
-- **Pre-deploy:** `npx prisma db push` (creates/updates tables before each deploy)
 - **Start:** `npm start` (Next.js on Railway’s `PORT`)
+
+Do **not** run `prisma db push` on Railway deploy. This Postgres database is shared with another app, and `db push` tries to drop tables that are not in `prisma/schema.prisma`. That fails the deploy, and `--accept-data-loss` would delete the other app’s data.
 
 If a deploy fails at `npm ci`, push the latest repo changes (Prisma is in `dependencies`, `postinstall` removed) and redeploy.
 
 ### 5. Deploy & verify
 
 1. Push to `master` on GitHub (or click **Deploy** in Railway)
-2. Watch **Build** and **Deploy** logs — pre-deploy should show Prisma syncing the schema
+2. Watch **Build** and **Deploy** logs
 3. Open the generated **hotspots** public URL
 4. Check health: `https://<your-app>.up.railway.app/api/health/db` → should return `"ok": true`
 5. Map: `/` · Upload: `/upload` · Admin sync: `/admin` (needs `WEGLIDE_API_KEY` on Railway)
@@ -134,7 +135,7 @@ WEGLIDE_CLUB_ID=1006
 WEGLIDE_API_KEY=
 ```
 
-Run `npm run db:push` locally only if you need to sync schema outside a Railway deploy.
+Do not run `npm run db:push` against the shared Railway database. Sync schema only on a database that belongs solely to this app.
 
 ## Notes
 

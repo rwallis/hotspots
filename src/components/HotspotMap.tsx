@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import "leaflet/dist/leaflet.css";
 import { Circle, MapContainer, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import HotspotThermalsList from "@/components/HotspotThermalsList";
 import OgnLiveLayer from "@/components/OgnLiveLayer";
 import StreetWaveLayer from "@/components/StreetWaveLayer";
+import WeatherLocationLayer from "@/components/WeatherLocationLayer";
 import WeatherPanel from "@/components/WeatherPanel";
 import { boundsFromLeaflet } from "@/lib/ogn/bounds";
 import type {
@@ -160,9 +161,11 @@ export default function HotspotMap({
   const [gliderError, setGliderError] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState("");
   const [mapCenter, setMapCenter] = useState<{ lat: number; lon: number } | null>(null);
+  const [weatherLocation, setWeatherLocation] = useState<{
+    lat: number;
+    lon: number;
+  } | null>(null);
   const [controlsOpen, setControlsOpen] = useState(false);
-  const lastGliderCenter = useRef<{ lat: number; lon: number } | null>(null);
-  const lastStreetCenter = useRef<{ lat: number; lon: number } | null>(null);
   const [liveStatus, setLiveStatus] = useState({
     count: 0,
     loading: false,
@@ -241,152 +244,109 @@ export default function HotspotMap({
     setForecastHour((current) => current || payload.hour);
   }, []);
 
-  const handleCenter = useCallback((lat: number, lon: number) => {
-    setMapCenter({ lat, lon });
-  }, []);
-
-  const loadPointForecast = useCallback(async (lat: number, lon: number) => {
-    setForecastLoading(true);
-    setForecastError(null);
-    try {
-      const params = new URLSearchParams({
-        lat: String(lat),
-        lon: String(lon),
-      });
-      const response = await fetch(
-        `/api/forecast/street-wave/point?${params.toString()}`,
-        { cache: "no-store" },
-      );
-      const payload = (await response.json()) as StreetWaveDaysDto & {
-        error?: string;
-      };
-      if (!response.ok) {
-        throw new Error(payload.error ?? "Failed to load point forecast");
+  const handleCenter = useCallback(
+    (lat: number, lon: number) => {
+      const next = { lat, lon };
+      setMapCenter(next);
+      if (showWeather) {
+        setWeatherLocation((current) => current ?? next);
       }
-      setStreetForecast(payload);
-      setSelectedDate((current) => current || payload.days[0]?.date || "");
-    } catch (error) {
-      setForecastError(
-        error instanceof Error ? error.message : "Failed to load point forecast",
-      );
-    } finally {
-      setForecastLoading(false);
-    }
-  }, []);
+    },
+    [showWeather],
+  );
 
   const streetWaveActive = showWeather && weatherProduct === "street-wave";
+  const forecastLocation = weatherLocation ?? mapCenter;
+
+  const moveWeatherLocation = useCallback((lat: number, lon: number) => {
+    setWeatherLocation({ lat, lon });
+  }, []);
 
   useEffect(() => {
-    if (!showWeather || !mapCenter) return;
-    const previous = lastGliderCenter.current;
-    if (
-      previous &&
-      Math.abs(previous.lat - mapCenter.lat) < 0.12 &&
-      Math.abs(previous.lon - mapCenter.lon) < 0.12 &&
-      gliderForecast
-    ) {
-      return;
-    }
+    if (!showWeather || !forecastLocation) return;
 
     let cancelled = false;
-    const timer = window.setTimeout(() => {
-      void (async () => {
-        setGliderLoading(true);
-        setGliderError(null);
-        try {
-          const params = new URLSearchParams({
-            lat: String(mapCenter.lat),
-            lon: String(mapCenter.lon),
-          });
-          const response = await fetch(`/api/forecast/glider?${params.toString()}`, {
-            cache: "no-store",
-          });
-          const payload = (await response.json()) as GliderForecastDto & {
-            error?: string;
-          };
-          if (!response.ok) {
-            throw new Error(payload.error ?? "Failed to load glider forecast");
-          }
-          if (cancelled) return;
-          lastGliderCenter.current = mapCenter;
-          setGliderForecast(payload);
-          setSelectedDate((current) => current || payload.days[0]?.date || "");
-        } catch (error) {
-          if (cancelled) return;
-          setGliderError(
-            error instanceof Error ? error.message : "Failed to load glider forecast",
-          );
-        } finally {
-          if (!cancelled) setGliderLoading(false);
+    void (async () => {
+      setGliderLoading(true);
+      setGliderError(null);
+      try {
+        const params = new URLSearchParams({
+          lat: String(forecastLocation.lat),
+          lon: String(forecastLocation.lon),
+        });
+        const response = await fetch(`/api/forecast/glider?${params.toString()}`, {
+          cache: "no-store",
+        });
+        const payload = (await response.json()) as GliderForecastDto & {
+          error?: string;
+        };
+        if (!response.ok) {
+          throw new Error(payload.error ?? "Failed to load glider forecast");
         }
-      })();
-    }, 350);
+        if (cancelled) return;
+        setGliderForecast(payload);
+        setSelectedDate((current) => current || payload.days[0]?.date || "");
+      } catch (error) {
+        if (cancelled) return;
+        setGliderError(
+          error instanceof Error ? error.message : "Failed to load glider forecast",
+        );
+      } finally {
+        if (!cancelled) setGliderLoading(false);
+      }
+    })();
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
     };
-  }, [gliderForecast, mapCenter, showWeather]);
+  }, [forecastLocation, showWeather]);
 
   useEffect(() => {
-    if (!streetWaveActive || !mapCenter) return;
-    const previous = lastStreetCenter.current;
-    if (
-      previous &&
-      Math.abs(previous.lat - mapCenter.lat) < 0.12 &&
-      Math.abs(previous.lon - mapCenter.lon) < 0.12 &&
-      streetForecast
-    ) {
-      return;
-    }
+    if (!streetWaveActive || !forecastLocation) return;
 
     let cancelled = false;
-    const timer = window.setTimeout(() => {
-      void (async () => {
-        setForecastLoading(true);
-        setForecastError(null);
-        try {
-          const params = new URLSearchParams({
-            lat: String(mapCenter.lat),
-            lon: String(mapCenter.lon),
-          });
-          const response = await fetch(
-            `/api/forecast/street-wave/point?${params.toString()}`,
-            { cache: "no-store" },
-          );
-          const payload = (await response.json()) as StreetWaveDaysDto & {
-            error?: string;
-          };
-          if (!response.ok) {
-            throw new Error(payload.error ?? "Failed to load street-wave forecast");
-          }
-          if (cancelled) return;
-          lastStreetCenter.current = mapCenter;
-          setStreetForecast(payload);
-          setSelectedDate((current) => current || payload.days[0]?.date || "");
-          setForecastHour((current) => {
-            if (current) return current;
-            const today = payload.days[0];
-            return today?.bestHour || today?.hours[0]?.time || "";
-          });
-        } catch (error) {
-          if (cancelled) return;
-          setForecastError(
-            error instanceof Error
-              ? error.message
-              : "Failed to load street-wave forecast",
-          );
-        } finally {
-          if (!cancelled) setForecastLoading(false);
+    void (async () => {
+      setForecastLoading(true);
+      setForecastError(null);
+      try {
+        const params = new URLSearchParams({
+          lat: String(forecastLocation.lat),
+          lon: String(forecastLocation.lon),
+        });
+        const response = await fetch(
+          `/api/forecast/street-wave/point?${params.toString()}`,
+          { cache: "no-store" },
+        );
+        const payload = (await response.json()) as StreetWaveDaysDto & {
+          error?: string;
+        };
+        if (!response.ok) {
+          throw new Error(payload.error ?? "Failed to load street-wave forecast");
         }
-      })();
-    }, 350);
+        if (cancelled) return;
+        setStreetForecast(payload);
+        setSelectedDate((current) => current || payload.days[0]?.date || "");
+        setForecastHour((current) => {
+          if (current) return current;
+          const today = payload.days[0];
+          return today?.bestHour || today?.hours[0]?.time || "";
+        });
+      } catch (error) {
+        if (cancelled) return;
+        setForecastError(
+          error instanceof Error
+            ? error.message
+            : "Failed to load street-wave forecast",
+        );
+      } finally {
+        if (!cancelled) setForecastLoading(false);
+      }
+    })();
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
     };
-  }, [mapCenter, streetForecast, streetWaveActive]);
+  }, [forecastLocation, streetWaveActive]);
 
   function selectWeatherProduct(product: WeatherProduct) {
     setWeatherProduct(product);
@@ -434,9 +394,13 @@ export default function HotspotMap({
         <StreetWaveLayer
           enabled={streetWaveActive}
           points={forecast?.points ?? []}
-          onSelectPoint={(lat, lon) => {
-            void loadPointForecast(lat, lon);
-          }}
+          onSelectPoint={moveWeatherLocation}
+        />
+        <WeatherLocationLayer
+          enabled={showWeather}
+          lat={forecastLocation?.lat ?? null}
+          lon={forecastLocation?.lon ?? null}
+          onMove={moveWeatherLocation}
         />
 
         <OgnLiveLayer enabled={showLive} onStatusChange={setLiveStatus} />
@@ -508,6 +472,10 @@ export default function HotspotMap({
           product={weatherProduct}
           onProductChange={selectWeatherProduct}
           onClose={() => setShowWeather(false)}
+          location={forecastLocation}
+          onPinToMapCenter={() => {
+            if (mapCenter) setWeatherLocation(mapCenter);
+          }}
           gliderLoading={gliderLoading}
           gliderError={gliderError}
           gliderForecast={gliderForecast}
@@ -645,7 +613,13 @@ export default function HotspotMap({
                 <input
                   type="checkbox"
                   checked={showWeather}
-                  onChange={(event) => setShowWeather(event.target.checked)}
+                  onChange={(event) => {
+                    const enabled = event.target.checked;
+                    setShowWeather(enabled);
+                    if (enabled && mapCenter) {
+                      setWeatherLocation((current) => current ?? mapCenter);
+                    }
+                  }}
                   className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-amber-500 focus:ring-amber-500/40"
                 />
                 Weather forecast

@@ -18,6 +18,8 @@ type Props = {
   product: WeatherProduct;
   onProductChange: (product: WeatherProduct) => void;
   onClose: () => void;
+  location: { lat: number; lon: number } | null;
+  onPinToMapCenter: () => void;
   gliderLoading: boolean;
   gliderError: string | null;
   gliderForecast: GliderForecastDto | null;
@@ -41,6 +43,8 @@ export default function WeatherPanel({
   product,
   onProductChange,
   onClose,
+  location,
+  onPinToMapCenter,
   gliderLoading,
   gliderError,
   gliderForecast,
@@ -75,6 +79,11 @@ export default function WeatherPanel({
             Weather forecast
           </p>
           <h2 className="text-sm font-bold text-slate-100">Soaring weather</h2>
+          {location && (
+            <p className="mt-1 text-[11px] text-slate-400">
+              Pin {location.lat.toFixed(3)}, {location.lon.toFixed(3)}
+            </p>
+          )}
         </div>
         <button
           type="button"
@@ -113,6 +122,19 @@ export default function WeatherPanel({
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/20 bg-amber-500/5 px-2.5 py-2">
+          <p className="text-[11px] leading-snug text-slate-300">
+            The amber pin marks where this forecast applies. Click the map to
+            move it.
+          </p>
+          <button
+            type="button"
+            onClick={onPinToMapCenter}
+            className="shrink-0 rounded-lg bg-slate-800 px-2 py-1 text-[10px] font-semibold text-slate-200 hover:bg-slate-700"
+          >
+            Map center
+          </button>
+        </div>
         {product === "glider" ? (
           <GliderForecastView
             loading={gliderLoading}
@@ -206,8 +228,8 @@ export default function WeatherPanel({
             )}
             <p className="text-[10px] leading-snug text-slate-500">
               Planning aid only. Stars rate the street-wave day from Open-Meteo
-              profiles. Click a day, then an hour, to update the map. Click the map
-              to score another spot.
+              profiles. Click a day, then an hour, to update the map. Click the
+              map to move the weather pin.
             </p>
           </>
         )}

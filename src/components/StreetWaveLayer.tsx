@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import { CircleMarker, Polyline, Popup, useMapEvents } from "react-leaflet";
+import { CircleMarker, Polyline, Popup } from "react-leaflet";
 import {
   reachabilityLabel,
   verdictColor,
@@ -28,22 +28,6 @@ function offsetPoint(
   return [lat + dLat, lon + dLon];
 }
 
-function MapClickHandler({
-  enabled,
-  onSelectPoint,
-}: {
-  enabled: boolean;
-  onSelectPoint?: (lat: number, lon: number) => void;
-}) {
-  useMapEvents({
-    click(event) {
-      if (!enabled) return;
-      onSelectPoint?.(event.latlng.lat, event.latlng.lng);
-    },
-  });
-  return null;
-}
-
 export default function StreetWaveLayer({
   enabled,
   points,
@@ -53,7 +37,6 @@ export default function StreetWaveLayer({
 
   return (
     <>
-      <MapClickHandler enabled={enabled} onSelectPoint={onSelectPoint} />
       {points.map((point) => {
         const color = verdictColor(point.score.verdict);
         const heading = point.score.streetHeadingDeg;

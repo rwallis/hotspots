@@ -51,7 +51,8 @@ export default function HelpPage() {
               <li>
                 <strong className="text-slate-100">Weather forecast</strong> — open the
                 weather panel to pick a glider forecast with day cards and stars, or the
-                cloud street wave score. Choosing cloud street wave also draws the street-wave overlay on the map.
+                cloud street wave score. An amber pin marks the forecast location.
+                Choosing cloud street wave also draws the street-wave overlay on the map.
               </li>
               <li>
                 <strong className="text-slate-100">FAA sectional</strong> — choose{" "}
@@ -115,6 +116,11 @@ export default function HelpPage() {
               </li>
               <li>
                 Pinch or scroll to zoom. Drag to pan around the flying area.
+              </li>
+              <li>
+                When <strong className="text-slate-100">Weather forecast</strong> is on,
+                an amber pin shows the point the weather panel is using. Click the pin
+                for the coordinates.
               </li>
             </ul>
           </section>
@@ -223,7 +229,21 @@ export default function HelpPage() {
             </p>
             <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-slate-300">
               <li>
-                The glider forecast uses the map center. Each day card shows stars for how
+                Turning on the weather panel drops an{" "}
+                <strong className="text-slate-100">amber pin</strong> at the current map
+                center. That pin is the forecast location for both products.
+              </li>
+              <li>
+                Click anywhere on the map to move the pin. The glider forecast and
+                street-wave score reload for the new point. Panning the map leaves the
+                pin where you placed it.
+              </li>
+              <li>
+                Tap <strong className="text-slate-100">Map center</strong> in the weather
+                panel to move the pin back to the middle of the current view.
+              </li>
+              <li>
+                The glider forecast uses the pin location. Each day card shows stars for how
                 good the day looks, plus a soaring window, wind, XC speed, thermal climb,
                 and cloud notes. Pick a day to see the hour-by-hour table.
               </li>
@@ -233,7 +253,7 @@ export default function HelpPage() {
                 hour-by-hour table, then pick an hour to update the map overlay.
               </li>
               <li>
-                Click the map while street wave is showing to score another point.
+                Click a colored street-wave marker to move the pin to that grid point.
               </li>
             </ul>
             <p className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 px-3 py-2.5 text-xs leading-relaxed text-slate-400 sm:text-sm">
@@ -262,7 +282,8 @@ export default function HelpPage() {
                 shows inversion height, wave start, and the supporting checks.
               </li>
               <li>
-                Click the map to score another point. Pick another day card to look later
+                The amber weather pin is the street-wave point. Click the map or a
+                colored marker to move it. Pick another day card to look later
                 in the week.
               </li>
             </ul>
@@ -308,6 +329,10 @@ export default function HelpPage() {
                 Live OGN traffic, historical hotspots, and the weather panel can be
                 shown together or independently using the checkboxes in Layers. Cloud street
                 wave is chosen inside the weather panel.
+              </li>
+              <li>
+                The amber weather pin marks the forecast location. Click the map to move
+                it, or use Map center in the weather panel.
               </li>
               <li>
                 FAA sectional tiles are sharpest around zoom 8–12. Zoom out farther and the
