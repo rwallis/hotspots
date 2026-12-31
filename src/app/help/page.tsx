@@ -118,6 +118,11 @@ export default function HelpPage() {
                 Pinch or scroll to zoom. Drag to pan around the flying area.
               </li>
               <li>
+                Tap the <strong className="text-slate-100">location icon</strong> to
+                center the map on your current position. The browser will ask for
+                location permission the first time.
+              </li>
+              <li>
                 When <strong className="text-slate-100">Weather forecast</strong> is on,
                 an amber pin shows the point the weather panel is using. Click the pin
                 for the coordinates.
@@ -333,6 +338,9 @@ export default function HelpPage() {
               <li>
                 The amber weather pin marks the forecast location. Click the map to move
                 it, or use Map center in the weather panel.
+              </li>
+              <li>
+                The location icon centers the map on your current position.
               </li>
               <li>
                 FAA sectional tiles are sharpest around zoom 8–12. Zoom out farther and the

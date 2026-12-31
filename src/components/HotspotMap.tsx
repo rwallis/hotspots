@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import "leaflet/dist/leaflet.css";
-import { Circle, MapContainer, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import HotspotThermalsList from "@/components/HotspotThermalsList";
 import OgnLiveLayer from "@/components/OgnLiveLayer";
 import StreetWaveLayer from "@/components/StreetWaveLayer";
@@ -67,6 +67,49 @@ function MapCenterBinder({
   useEffect(() => {
     report();
   }, [report]);
+
+  return null;
+}
+
+function MapLocate({
+  requestId,
+  onLocated,
+  onError,
+}: {
+  requestId: number;
+  onLocated: (lat: number, lon: number) => void;
+  onError: (message: string) => void;
+}) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!requestId) return;
+    if (!navigator.geolocation) {
+      onError("Location is not available in this browser.");
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+        map.flyTo([lat, lon], Math.max(map.getZoom(), 12), { duration: 0.8 });
+        onLocated(lat, lon);
+      },
+      (error) => {
+        if (error.code === error.PERMISSION_DENIED) {
+          onError("Location permission was denied.");
+          return;
+        }
+        if (error.code === error.TIMEOUT) {
+          onError("Location request timed out.");
+          return;
+        }
+        onError("Could not read your location.");
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 },
+    );
+  }, [map, onError, onLocated, requestId]);
 
   return null;
 }
@@ -166,6 +209,12 @@ export default function HotspotMap({
     lon: number;
   } | null>(null);
   const [controlsOpen, setControlsOpen] = useState(false);
+  const [locateRequestId, setLocateRequestId] = useState(0);
+  const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState<string | null>(null);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lon: number } | null>(
+    null,
+  );
   const [liveStatus, setLiveStatus] = useState({
     count: 0,
     loading: false,
@@ -357,6 +406,23 @@ export default function HotspotMap({
     if (bestHour) setForecastHour(bestHour);
   }
 
+  const handleLocated = useCallback((lat: number, lon: number) => {
+    setUserLocation({ lat, lon });
+    setLocateError(null);
+    setLocating(false);
+  }, []);
+
+  const handleLocateError = useCallback((message: string) => {
+    setLocateError(message);
+    setLocating(false);
+  }, []);
+
+  function requestUserLocation() {
+    setLocating(true);
+    setLocateError(null);
+    setLocateRequestId((current) => current + 1);
+  }
+
   return (
     <div
       className={
@@ -373,6 +439,11 @@ export default function HotspotMap({
       >
         <MapResize />
         <MapCenterBinder onCenter={handleCenter} />
+        <MapLocate
+          requestId={locateRequestId}
+          onLocated={handleLocated}
+          onError={handleLocateError}
+        />
         <TileLayer url={tile.url} attribution={tile.attribution} maxZoom={tile.maxZoom} />
         {base === "sectional" && (
           <TileLayer
@@ -402,6 +473,23 @@ export default function HotspotMap({
           lon={forecastLocation?.lon ?? null}
           onMove={moveWeatherLocation}
         />
+
+        {userLocation && (
+          <CircleMarker
+            center={[userLocation.lat, userLocation.lon]}
+            radius={8}
+            pathOptions={{
+              color: "#e0f2fe",
+              fillColor: "#0284c7",
+              fillOpacity: 0.95,
+              weight: 2,
+            }}
+          >
+            <Popup>
+              <div className="text-sm font-medium text-slate-900">Your location</div>
+            </Popup>
+          </CircleMarker>
+        )}
 
         <OgnLiveLayer enabled={showLive} onStatusChange={setLiveStatus} />
 
@@ -488,6 +576,48 @@ export default function HotspotMap({
           onSelectStreetDate={selectStreetDate}
           onHourChange={setForecastHour}
         />
+        <button
+          type="button"
+          onClick={requestUserLocation}
+          disabled={locating}
+          className={[
+            "pointer-events-auto absolute inline-flex h-10 w-10 items-center justify-center rounded-full border shadow-xl backdrop-blur-md transition",
+            darkChrome
+              ? "border-slate-700/80 bg-slate-900/95 text-sky-300 hover:bg-slate-800"
+              : "border-white/80 bg-white/95 text-sky-700 hover:bg-white",
+            locating ? "opacity-70" : "",
+            showWeather
+              ? "bottom-16 right-3 sm:bottom-auto sm:left-[25.5rem] sm:right-auto sm:top-16"
+              : "bottom-10 left-3",
+          ].join(" ")}
+          aria-label="Center map on my location"
+          title="Center map on my location"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+            <circle cx="12" cy="12" r="8" />
+          </svg>
+        </button>
+        {locateError && (
+          <p
+            className={[
+              "pointer-events-none absolute max-w-[220px] rounded-lg border border-amber-500/30 bg-slate-950/90 px-2 py-1 text-[11px] text-amber-200 shadow-lg",
+              showWeather
+                ? "bottom-[6.5rem] right-3 sm:bottom-auto sm:left-[25.5rem] sm:right-auto sm:top-[6.75rem]"
+                : "bottom-[4.75rem] left-3",
+            ].join(" ")}
+          >
+            {locateError}
+          </p>
+        )}
         {!controlsOpen && (
           <button
             type="button"
