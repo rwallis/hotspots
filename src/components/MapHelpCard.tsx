@@ -131,8 +131,9 @@ export default function MapHelpCard({ onDismiss }: MapHelpCardProps) {
                     sink (orange).
                   </li>
                   <li>
-                    Use Layers on the right for the basemap, sectional chart, hotspots,
-                    live traffic, and the weather forecast panel. Tap Hide to collapse Layers.
+                    The map opens with Weather forecast on and Hotspots off. Use Layers
+                    on the right for the basemap, sectional chart, hotspots, live traffic,
+                    and the weather forecast panel. Tap Hide to collapse Layers.
                   </li>
                   <li>
                     Tap the location icon to center the map on your current position.

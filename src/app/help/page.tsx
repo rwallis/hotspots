@@ -107,8 +107,10 @@ export default function HelpPage() {
                 with start/end altitude and duration in minutes.
               </li>
               <li>
-                Use Layers on the right to switch between street, satellite,
-                topo, dark, and FAA sectional basemaps, and to turn historical hotspots,{" "}
+                The map opens with <strong className="text-slate-100">Weather forecast</strong> on
+                and <strong className="text-slate-100">Hotspots</strong> off. Use Layers on the
+                right to switch between street, satellite, topo, dark, and FAA sectional
+                basemaps, and to turn historical hotspots,{" "}
                 <strong className="text-slate-100">Live OGN traffic</strong>, or{" "}
                 <strong className="text-slate-100">Weather forecast</strong> on or off.
                 Tap <strong className="text-slate-100">Hide</strong> to collapse the Layers panel,

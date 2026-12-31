@@ -72,7 +72,7 @@ export default function WeatherPanel({
   const color = score ? verdictColor(score.verdict) : "#64748b";
 
   return (
-    <div className="pointer-events-auto absolute bottom-3 left-3 top-14 z-[1000] flex w-[min(100%-1.5rem,380px)] flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-950/92 shadow-2xl backdrop-blur-md sm:top-16">
+    <div className="pointer-events-auto absolute bottom-16 left-3 top-14 flex w-[min(100%-1.5rem,380px)] flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-950/92 shadow-2xl backdrop-blur-md sm:bottom-3 sm:top-16">
       <div className="flex items-start justify-between gap-2 border-b border-slate-800 px-3 py-2.5">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-sky-400">

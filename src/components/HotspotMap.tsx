@@ -189,10 +189,10 @@ export default function HotspotMap({
   hotspotOptions,
 }: Props) {
   const [base, setBase] = useState<BaseLayer>("topo");
-  const [showHotspots, setShowHotspots] = useState(true);
+  const [showHotspots, setShowHotspots] = useState(false);
   const [hotspotOptionsOpen, setHotspotOptionsOpen] = useState(true);
   const [showLive, setShowLive] = useState(false);
-  const [showWeather, setShowWeather] = useState(false);
+  const [showWeather, setShowWeather] = useState(true);
   const [weatherProduct, setWeatherProduct] = useState<WeatherProduct>("glider");
   const [forecastHour, setForecastHour] = useState("");
   const [forecast, setForecast] = useState<StreetWaveForecastDto | null>(null);
@@ -581,14 +581,11 @@ export default function HotspotMap({
           onClick={requestUserLocation}
           disabled={locating}
           className={[
-            "pointer-events-auto absolute inline-flex h-10 w-10 items-center justify-center rounded-full border shadow-xl backdrop-blur-md transition",
+            "pointer-events-auto absolute bottom-3 right-3 z-[1001] inline-flex h-10 w-10 items-center justify-center rounded-full border shadow-xl backdrop-blur-md transition",
             darkChrome
               ? "border-slate-700/80 bg-slate-900/95 text-sky-300 hover:bg-slate-800"
               : "border-white/80 bg-white/95 text-sky-700 hover:bg-white",
             locating ? "opacity-70" : "",
-            showWeather
-              ? "bottom-16 right-3 sm:bottom-auto sm:left-[25.5rem] sm:right-auto sm:top-16"
-              : "bottom-10 left-3",
           ].join(" ")}
           aria-label="Center map on my location"
           title="Center map on my location"
@@ -608,12 +605,7 @@ export default function HotspotMap({
         </button>
         {locateError && (
           <p
-            className={[
-              "pointer-events-none absolute max-w-[220px] rounded-lg border border-amber-500/30 bg-slate-950/90 px-2 py-1 text-[11px] text-amber-200 shadow-lg",
-              showWeather
-                ? "bottom-[6.5rem] right-3 sm:bottom-auto sm:left-[25.5rem] sm:right-auto sm:top-[6.75rem]"
-                : "bottom-[4.75rem] left-3",
-            ].join(" ")}
+            className="pointer-events-none absolute bottom-16 right-3 z-[1002] max-w-[220px] rounded-lg border border-amber-500/30 bg-slate-950/90 px-2 py-1 text-[11px] text-amber-200 shadow-lg"
           >
             {locateError}
           </p>
@@ -622,7 +614,7 @@ export default function HotspotMap({
           <button
             type="button"
             onClick={() => setControlsOpen(true)}
-            className="pointer-events-auto absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-900/95 px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl backdrop-blur-md sm:bottom-auto sm:top-16"
+            className="pointer-events-auto absolute bottom-3 right-16 z-[1001] inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-900/95 px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl backdrop-blur-md sm:bottom-auto sm:right-3 sm:top-16"
             aria-expanded={false}
             aria-label="Show layers"
           >
@@ -632,7 +624,7 @@ export default function HotspotMap({
 
         <div
           className={[
-            "pointer-events-auto absolute bottom-3 right-3 flex max-h-[min(70dvh,560px)] flex-col gap-2 overflow-y-auto sm:top-16 sm:bottom-auto sm:max-h-[calc(100%-5.5rem)]",
+            "pointer-events-auto absolute bottom-16 right-3 z-[1001] flex max-h-[min(70dvh,560px)] flex-col gap-2 overflow-y-auto sm:top-16 sm:bottom-auto sm:max-h-[calc(100%-5.5rem)]",
             showWeather ? "sm:max-w-[240px]" : "sm:max-w-[260px]",
             controlsOpen ? "flex" : "hidden",
             hotspotOptionsOpen && showHotspots ? "w-[min(100%-1.5rem,280px)]" : "w-[min(100%-1.5rem,220px)]",
