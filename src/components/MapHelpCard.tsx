@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-const STORAGE_KEY = "hotspots.mapHelp.dismissed.v2";
+const STORAGE_KEY = "hotspots.mapHelp.dismissed.v3";
 
 type MapHelpCardProps = {
   onDismiss: () => void;
@@ -69,16 +69,34 @@ export default function MapHelpCard({ onDismiss }: MapHelpCardProps) {
             <h3 className="text-sm font-bold text-amber-300">What&apos;s new</h3>
             <ul className="mt-2 space-y-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
               <li>
+                <strong className="text-slate-100">Map-first layout</strong> — the map fills
+                the page. Layers sit on the map: Hotspots, Live OGN traffic, and
+                Weather forecast. Cloud street wave is chosen inside the weather panel.
+              </li>
+              <li>
+                <strong className="text-slate-100">Hotspot options</strong> — with{" "}
+                <strong className="text-slate-100">Hotspots</strong> selected, open{" "}
+                <strong className="text-slate-100">Options</strong> to filter year, strength,
+                clubs, and pilots.
+              </li>
+              <li>
+                <strong className="text-slate-100">Weather forecast</strong> — turn on the
+                weather panel to choose a{" "}
+                <strong className="text-slate-100">glider forecast</strong> or{" "}
+                <strong className="text-slate-100">cloud street wave</strong>. Both use day
+                cards with stars and an hour-by-hour table.
+              </li>
+              <li>
+                <strong className="text-slate-100">FAA sectional</strong> — choose{" "}
+                <strong className="text-slate-100">Sect</strong> in Layers for the
+                VFR sectional chart.
+              </li>
+              <li>
                 <strong className="text-slate-100">Live OGN traffic</strong> — turn on{" "}
-                <strong className="text-slate-100">Live OGN traffic</strong> in map controls to
+                <strong className="text-slate-100">Live OGN traffic</strong> in Layers to
                 see gliders flying now. Icons are color-coded (dark green = climbing, dark blue =
                 cruise, dark orange = sinking) with callsigns like S2H beside each glider. Data
                 from the Open Glider Network; not stored in Hotspots.
-              </li>
-              <li>
-                <strong className="text-slate-100">Smarter filters</strong> — Min occurs, Min
-                fpm, Min ToL, and Min gain (ft) in the header. Combine them to find repeatable,
-                strong, high-base thermals.
               </li>
               <li>
                 <strong className="text-slate-100">Richer hotspot popups</strong> — click a
@@ -111,12 +129,19 @@ export default function MapHelpCard({ onDismiss }: MapHelpCardProps) {
                     icons with callsign labels; color indicates climb (green), cruise (blue), or
                     sink (orange).
                   </li>
-                  <li>Use map controls (bottom-right) for basemap, hotspots, and live traffic.</li>
+                  <li>
+                    Use Layers on the right for the basemap, sectional chart, hotspots,
+                    live traffic, and the weather forecast panel. Tap Hide to collapse Layers.
+                  </li>
                 </ul>
               </div>
               <div>
                 <p className="font-semibold text-slate-200">Using filters</p>
                 <ul className="mt-1.5 list-inside list-disc space-y-1 text-slate-400">
+                  <li>
+                    Select the <strong className="text-slate-300">Hotspots</strong> layer,
+                    then open <strong className="text-slate-300">Options</strong>.
+                  </li>
                   <li>
                     <strong className="text-slate-300">Year</strong> — one season or all years.
                   </li>
@@ -150,7 +175,7 @@ export default function MapHelpCard({ onDismiss }: MapHelpCardProps) {
                 <ul className="mt-1.5 list-inside list-disc space-y-1 text-slate-400">
                   <li>
                     Tap <strong className="text-slate-300">List</strong> for a scrollable hotspot
-                    list beside the map.
+                    list over the map.
                   </li>
                   <li>
                     Use <strong className="text-slate-300">Upload</strong> to add IGC files

@@ -37,9 +37,31 @@ export default function HelpPage() {
             <h2 className="text-lg font-bold text-amber-300">What&apos;s new</h2>
             <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-slate-300">
               <li>
+                <strong className="text-slate-100">Map-first layout</strong> — the map fills
+                the page. Layers on the right let you turn{" "}
+                <strong className="text-slate-100">Hotspots</strong>,{" "}
+                <strong className="text-slate-100">Live OGN traffic</strong>, and{" "}
+                <strong className="text-slate-100">Weather forecast</strong> on or off.
+              </li>
+              <li>
+                <strong className="text-slate-100">Hotspot options</strong> — with the
+                Hotspots layer selected, open Options to filter year, Min occurs, Min fpm,
+                Min ToL, Min gain, clubs, and pilots.
+              </li>
+              <li>
+                <strong className="text-slate-100">Weather forecast</strong> — open the
+                weather panel to pick a glider forecast with day cards and stars, or the
+                cloud street wave score. Choosing cloud street wave also draws the street-wave overlay on the map.
+              </li>
+              <li>
+                <strong className="text-slate-100">FAA sectional</strong> — choose{" "}
+                <strong className="text-slate-100">Sect</strong> in Layers to show the
+                VFR sectional chart over the flying area.
+              </li>
+              <li>
                 <strong className="text-slate-100">Live OGN traffic</strong> — enable{" "}
-                <strong className="text-slate-100">Live OGN traffic</strong> in the map controls
-                (bottom-right) to see gliders flying in your map view. Each glider appears as a
+                <strong className="text-slate-100">Live OGN traffic</strong> in Layers to
+                see gliders flying in your map view. Each glider appears as a
                 streamlined top-down icon with its callsign (e.g. S2H, MG) floating beside it.
                 Dark green = climbing, dark blue = level/cruise, dark orange = sinking. Click a
                 glider for altitude, climb, speed, and last update. Live positions refresh every
@@ -53,11 +75,6 @@ export default function HelpPage() {
                   Open Glider Network
                 </a>
                 .
-              </li>
-              <li>
-                <strong className="text-slate-100">Header filters</strong> — Min occurs, Min fpm,
-                Min ToL, and Min gain (ft) let you narrow hotspots by strength, height, and how
-                repeatable they are.
               </li>
               <li>
                 <strong className="text-slate-100">Thermal details</strong> — hotspot popups list
@@ -89,9 +106,12 @@ export default function HelpPage() {
                 with start/end altitude and duration in minutes.
               </li>
               <li>
-                Use the map controls (bottom-right) to switch between street, satellite,
-                topo, and dark basemaps; toggle historical hotspots; and turn{" "}
-                <strong className="text-slate-100">Live OGN traffic</strong> on or off.
+                Use Layers on the right to switch between street, satellite,
+                topo, dark, and FAA sectional basemaps, and to turn historical hotspots,{" "}
+                <strong className="text-slate-100">Live OGN traffic</strong>, or{" "}
+                <strong className="text-slate-100">Weather forecast</strong> on or off.
+                Tap <strong className="text-slate-100">Hide</strong> to collapse the Layers panel,
+                then tap <strong className="text-slate-100">Layers</strong> to open it again.
               </li>
               <li>
                 Pinch or scroll to zoom. Drag to pan around the flying area.
@@ -102,7 +122,7 @@ export default function HelpPage() {
           <section className="rounded-3xl border border-slate-800/80 bg-slate-900/70 p-5 shadow-xl backdrop-blur-sm sm:p-6">
             <h2 className="text-lg font-bold text-violet-300">Filtering hotspots</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-400">
-              Filters sit in the header bar. They combine — only hotspots matching every active
+              Filters live under the Hotspots layer Options. They combine — only hotspots matching every active
               filter stay on the map and in the list.
             </p>
             <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-slate-300">
@@ -162,7 +182,7 @@ export default function HelpPage() {
             </p>
             <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-slate-300">
               <li>
-                Open map controls (bottom-right) and check{" "}
+                Open Layers and check{" "}
                 <strong className="text-slate-100">Live OGN traffic</strong>. The status line
                 shows how many gliders are in the current map view.
               </li>
@@ -193,10 +213,70 @@ export default function HelpPage() {
           </section>
 
           <section className="rounded-3xl border border-slate-800/80 bg-slate-900/70 p-5 shadow-xl backdrop-blur-sm sm:p-6">
+            <h2 className="text-lg font-bold text-amber-300">Weather forecast</h2>
+            <p className="mt-3 text-sm leading-relaxed text-slate-300">
+              Open Layers and check{" "}
+              <strong className="text-slate-100">Weather forecast</strong> to show the
+              soaring weather panel. Choose{" "}
+              <strong className="text-slate-100">Glider forecast</strong> or{" "}
+              <strong className="text-slate-100">Cloud street wave</strong> inside the panel.
+            </p>
+            <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-slate-300">
+              <li>
+                The glider forecast uses the map center. Each day card shows stars for how
+                good the day looks, plus a soaring window, wind, XC speed, thermal climb,
+                and cloud notes. Pick a day to see the hour-by-hour table.
+              </li>
+              <li>
+                Cloud street wave uses the same day-card layout. Each day shows stars,
+                a window, and the best street or wave outlook. Pick a day to see the
+                hour-by-hour table, then pick an hour to update the map overlay.
+              </li>
+              <li>
+                Click the map while street wave is showing to score another point.
+              </li>
+            </ul>
+            <p className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 px-3 py-2.5 text-xs leading-relaxed text-slate-400 sm:text-sm">
+              Planning aid only. Model output can be wrong. It does not replace an official
+              weather briefing or your own assessment of the sky.
+            </p>
+          </section>
+
+          <section className="rounded-3xl border border-slate-800/80 bg-slate-900/70 p-5 shadow-xl backdrop-blur-sm sm:p-6">
+            <h2 className="text-lg font-bold text-violet-300">Street wave forecast</h2>
+            <p className="mt-3 text-sm leading-relaxed text-slate-300">
+              Hotspots can score whether cloud streets and{" "}
+              <strong className="text-slate-100">cloud street wave</strong> look likely,
+              using Open-Meteo forecast profiles. Street wave is convection wave above
+              organized streets, not mountain / lee wave.
+            </p>
+            <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-slate-300">
+              <li>
+                Open the weather panel and choose{" "}
+                <strong className="text-slate-100">Cloud street wave</strong>. Colored
+                markers and street-orientation lines appear on the map.
+              </li>
+              <li>
+                Day cards show stars for the street-wave outlook. The hour-by-hour table
+                lists forecast, reachability, street heading, and shear. Selecting an hour
+                shows inversion height, wave start, and the supporting checks.
+              </li>
+              <li>
+                Click the map to score another point. Pick another day card to look later
+                in the week.
+              </li>
+            </ul>
+            <p className="mt-4 rounded-xl border border-violet-500/20 bg-violet-500/5 px-3 py-2.5 text-xs leading-relaxed text-slate-400 sm:text-sm">
+              Planning aid only. Model output can be wrong. It does not replace an official
+              weather briefing or your own assessment of the sky.
+            </p>
+          </section>
+
+          <section className="rounded-3xl border border-slate-800/80 bg-slate-900/70 p-5 shadow-xl backdrop-blur-sm sm:p-6">
             <h2 className="text-lg font-bold text-amber-300">List view</h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
               Click <strong className="text-slate-100">List</strong> to open a scrollable hotspot
-              list beside the map. Each row shows occurrences, pilots, climb rate, and top of lift.
+              list over the map. Each row shows occurrences, pilots, climb rate, and top of lift.
               Selecting a row highlights that hotspot on the map — useful on smaller screens or
               when comparing climb rates side by side.
             </p>
@@ -221,10 +301,17 @@ export default function HelpPage() {
               <li>Hotspot colors vary by pilot — similar hues often mean the same pilot dominated that lift.</li>
               <li>Year, Min occurs, Min fpm, Min gain, Min ToL, source, and pilot filters all apply together.</li>
               <li>The hotspot count in the header updates as you filter.</li>
-              <li>On mobile, tap Filters in the header to expand the filter bar.</li>
               <li>
-                Live OGN traffic and historical hotspots can be shown together or independently
-                using the checkboxes in map controls.
+                Open Layers, select Hotspots, then Options to change filters. Hide collapses the Layers panel.
+              </li>
+              <li>
+                Live OGN traffic, historical hotspots, and the weather panel can be
+                shown together or independently using the checkboxes in Layers. Cloud street
+                wave is chosen inside the weather panel.
+              </li>
+              <li>
+                FAA sectional tiles are sharpest around zoom 8–12. Zoom out farther and the
+                topo map stays visible underneath.
               </li>
             </ul>
           </section>

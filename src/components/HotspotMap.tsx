@@ -1,11 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import "leaflet/dist/leaflet.css";
-import { Circle, MapContainer, Popup, TileLayer } from "react-leaflet";
+import { Circle, MapContainer, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import HotspotThermalsList from "@/components/HotspotThermalsList";
 import OgnLiveLayer from "@/components/OgnLiveLayer";
+import StreetWaveLayer from "@/components/StreetWaveLayer";
+import WeatherPanel from "@/components/WeatherPanel";
+import { boundsFromLeaflet } from "@/lib/ogn/bounds";
+import type {
+  GliderForecastDto,
+  StreetWaveDaysDto,
+  StreetWaveForecastDto,
+  WeatherProduct,
+} from "@/lib/forecast/types";
 import type { HotspotDto } from "@/types";
+
 type Props = {
   hotspots: HotspotDto[];
   initialView?: [number, number, number];
@@ -14,16 +24,110 @@ type Props = {
   selectedHotspotId?: string | null;
   onSelectHotspot?: (id: string | null) => void;
   filterYear?: string;
+  hotspotOptions?: ReactNode;
 };
 
-type BaseLayer = "street" | "satellite" | "topo" | "dark";
+type BaseLayer = "street" | "satellite" | "topo" | "dark" | "sectional";
 
 const LAYER_LABELS: Record<BaseLayer, string> = {
   street: "Street",
   satellite: "Sat",
   topo: "Topo",
   dark: "Dark",
+  sectional: "Sect",
 };
+
+function MapResize() {
+  const map = useMap();
+  useEffect(() => {
+    const resize = () => map.invalidateSize();
+    resize();
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, [map]);
+  return null;
+}
+
+function MapCenterBinder({
+  onCenter,
+}: {
+  onCenter: (lat: number, lon: number) => void;
+}) {
+  const map = useMap();
+  const report = useCallback(() => {
+    const center = map.getCenter();
+    onCenter(center.lat, center.lng);
+  }, [map, onCenter]);
+
+  useMapEvents({
+    moveend: report,
+  });
+
+  useEffect(() => {
+    report();
+  }, [report]);
+
+  return null;
+}
+
+function ForecastBinder({
+  enabled,
+  hour,
+  onForecast,
+  onError,
+  onLoading,
+}: {
+  enabled: boolean;
+  hour: string;
+  onForecast: (forecast: StreetWaveForecastDto) => void;
+  onError: (message: string | null) => void;
+  onLoading: (loading: boolean) => void;
+}) {
+  const map = useMap();
+
+  const load = useCallback(async () => {
+    if (!enabled) return;
+    const bounds = boundsFromLeaflet(map);
+    if (!bounds) return;
+    onLoading(true);
+    onError(null);
+    try {
+      const params = new URLSearchParams({
+        north: String(bounds.north),
+        south: String(bounds.south),
+        east: String(bounds.east),
+        west: String(bounds.west),
+      });
+      if (hour) params.set("hour", hour);
+      const response = await fetch(`/api/forecast/street-wave?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const payload = (await response.json()) as StreetWaveForecastDto & {
+        error?: string;
+      };
+      if (!response.ok) {
+        throw new Error(payload.error ?? "Failed to load forecast");
+      }
+      onForecast(payload);
+    } catch (error) {
+      onError(error instanceof Error ? error.message : "Failed to load forecast");
+    } finally {
+      onLoading(false);
+    }
+  }, [enabled, hour, map, onError, onForecast, onLoading]);
+
+  useMapEvents({
+    moveend: () => {
+      void load();
+    },
+  });
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return null;
+}
 
 function pilotColor(pilot: string): string {
   const hue = [...pilot].reduce((acc, char) => (acc + char.charCodeAt(0)) % 360, 0);
@@ -38,12 +142,27 @@ export default function HotspotMap({
   selectedHotspotId,
   onSelectHotspot,
   filterYear = "all",
+  hotspotOptions,
 }: Props) {
   const [base, setBase] = useState<BaseLayer>("topo");
   const [showHotspots, setShowHotspots] = useState(true);
+  const [hotspotOptionsOpen, setHotspotOptionsOpen] = useState(true);
   const [showLive, setShowLive] = useState(false);
+  const [showWeather, setShowWeather] = useState(false);
+  const [weatherProduct, setWeatherProduct] = useState<WeatherProduct>("glider");
+  const [forecastHour, setForecastHour] = useState("");
+  const [forecast, setForecast] = useState<StreetWaveForecastDto | null>(null);
+  const [streetForecast, setStreetForecast] = useState<StreetWaveDaysDto | null>(null);
+  const [forecastLoading, setForecastLoading] = useState(false);
+  const [forecastError, setForecastError] = useState<string | null>(null);
+  const [gliderForecast, setGliderForecast] = useState<GliderForecastDto | null>(null);
+  const [gliderLoading, setGliderLoading] = useState(false);
+  const [gliderError, setGliderError] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState("");
+  const [mapCenter, setMapCenter] = useState<{ lat: number; lon: number } | null>(null);
   const [controlsOpen, setControlsOpen] = useState(false);
-  const [isDesktop, setIsDesktop] = useState(false);
+  const lastGliderCenter = useRef<{ lat: number; lon: number } | null>(null);
+  const lastStreetCenter = useRef<{ lat: number; lon: number } | null>(null);
   const [liveStatus, setLiveStatus] = useState({
     count: 0,
     loading: false,
@@ -52,16 +171,7 @@ export default function HotspotMap({
   });
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 640px)");
-    const sync = () => {
-      setIsDesktop(media.matches);
-      if (media.matches) {
-        setControlsOpen(true);
-      }
-    };
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
+    setControlsOpen(window.matchMedia("(min-width: 640px)").matches);
   }, []);
 
   const selected = useMemo(
@@ -109,6 +219,13 @@ export default function HotspotMap({
           attribution: "© OSM contributors © CARTO",
           maxZoom: 19,
         };
+      case "sectional":
+        return {
+          url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+          attribution:
+            "Map data: © OSM contributors, SRTM | Style: © OpenTopoMap (CC-BY-SA)",
+          maxZoom: 17,
+        };
       case "street":
       default:
         return {
@@ -118,6 +235,167 @@ export default function HotspotMap({
         };
     }
   })();
+
+  const handleForecast = useCallback((payload: StreetWaveForecastDto) => {
+    setForecast(payload);
+    setForecastHour((current) => current || payload.hour);
+  }, []);
+
+  const handleCenter = useCallback((lat: number, lon: number) => {
+    setMapCenter({ lat, lon });
+  }, []);
+
+  const loadPointForecast = useCallback(async (lat: number, lon: number) => {
+    setForecastLoading(true);
+    setForecastError(null);
+    try {
+      const params = new URLSearchParams({
+        lat: String(lat),
+        lon: String(lon),
+      });
+      const response = await fetch(
+        `/api/forecast/street-wave/point?${params.toString()}`,
+        { cache: "no-store" },
+      );
+      const payload = (await response.json()) as StreetWaveDaysDto & {
+        error?: string;
+      };
+      if (!response.ok) {
+        throw new Error(payload.error ?? "Failed to load point forecast");
+      }
+      setStreetForecast(payload);
+      setSelectedDate((current) => current || payload.days[0]?.date || "");
+    } catch (error) {
+      setForecastError(
+        error instanceof Error ? error.message : "Failed to load point forecast",
+      );
+    } finally {
+      setForecastLoading(false);
+    }
+  }, []);
+
+  const streetWaveActive = showWeather && weatherProduct === "street-wave";
+
+  useEffect(() => {
+    if (!showWeather || !mapCenter) return;
+    const previous = lastGliderCenter.current;
+    if (
+      previous &&
+      Math.abs(previous.lat - mapCenter.lat) < 0.12 &&
+      Math.abs(previous.lon - mapCenter.lon) < 0.12 &&
+      gliderForecast
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        setGliderLoading(true);
+        setGliderError(null);
+        try {
+          const params = new URLSearchParams({
+            lat: String(mapCenter.lat),
+            lon: String(mapCenter.lon),
+          });
+          const response = await fetch(`/api/forecast/glider?${params.toString()}`, {
+            cache: "no-store",
+          });
+          const payload = (await response.json()) as GliderForecastDto & {
+            error?: string;
+          };
+          if (!response.ok) {
+            throw new Error(payload.error ?? "Failed to load glider forecast");
+          }
+          if (cancelled) return;
+          lastGliderCenter.current = mapCenter;
+          setGliderForecast(payload);
+          setSelectedDate((current) => current || payload.days[0]?.date || "");
+        } catch (error) {
+          if (cancelled) return;
+          setGliderError(
+            error instanceof Error ? error.message : "Failed to load glider forecast",
+          );
+        } finally {
+          if (!cancelled) setGliderLoading(false);
+        }
+      })();
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [gliderForecast, mapCenter, showWeather]);
+
+  useEffect(() => {
+    if (!streetWaveActive || !mapCenter) return;
+    const previous = lastStreetCenter.current;
+    if (
+      previous &&
+      Math.abs(previous.lat - mapCenter.lat) < 0.12 &&
+      Math.abs(previous.lon - mapCenter.lon) < 0.12 &&
+      streetForecast
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        setForecastLoading(true);
+        setForecastError(null);
+        try {
+          const params = new URLSearchParams({
+            lat: String(mapCenter.lat),
+            lon: String(mapCenter.lon),
+          });
+          const response = await fetch(
+            `/api/forecast/street-wave/point?${params.toString()}`,
+            { cache: "no-store" },
+          );
+          const payload = (await response.json()) as StreetWaveDaysDto & {
+            error?: string;
+          };
+          if (!response.ok) {
+            throw new Error(payload.error ?? "Failed to load street-wave forecast");
+          }
+          if (cancelled) return;
+          lastStreetCenter.current = mapCenter;
+          setStreetForecast(payload);
+          setSelectedDate((current) => current || payload.days[0]?.date || "");
+          setForecastHour((current) => {
+            if (current) return current;
+            const today = payload.days[0];
+            return today?.bestHour || today?.hours[0]?.time || "";
+          });
+        } catch (error) {
+          if (cancelled) return;
+          setForecastError(
+            error instanceof Error
+              ? error.message
+              : "Failed to load street-wave forecast",
+          );
+        } finally {
+          if (!cancelled) setForecastLoading(false);
+        }
+      })();
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [mapCenter, streetForecast, streetWaveActive]);
+
+  function selectWeatherProduct(product: WeatherProduct) {
+    setWeatherProduct(product);
+  }
+
+  function selectStreetDate(date: string, bestHour: string | null) {
+    setSelectedDate(date);
+    if (bestHour) setForecastHour(bestHour);
+  }
 
   return (
     <div
@@ -133,7 +411,33 @@ export default function HotspotMap({
         className="h-full w-full z-0"
         scrollWheelZoom
       >
+        <MapResize />
+        <MapCenterBinder onCenter={handleCenter} />
         <TileLayer url={tile.url} attribution={tile.attribution} maxZoom={tile.maxZoom} />
+        {base === "sectional" && (
+          <TileLayer
+            url="https://tiles.arcgis.com/tiles/ssFJjBXIUyZDrSYZ/arcgis/rest/services/VFR_Sectional/MapServer/tile/{z}/{y}/{x}"
+            attribution="FAA VFR Sectional"
+            minNativeZoom={8}
+            maxNativeZoom={12}
+            maxZoom={19}
+          />
+        )}
+
+        <ForecastBinder
+          enabled={streetWaveActive}
+          hour={forecastHour}
+          onForecast={handleForecast}
+          onError={setForecastError}
+          onLoading={setForecastLoading}
+        />
+        <StreetWaveLayer
+          enabled={streetWaveActive}
+          points={forecast?.points ?? []}
+          onSelectPoint={(lat, lon) => {
+            void loadPointForecast(lat, lon);
+          }}
+        />
 
         <OgnLiveLayer enabled={showLive} onStatusChange={setLiveStatus} />
 
@@ -199,33 +503,41 @@ export default function HotspotMap({
       </MapContainer>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 top-0 z-[1000]">
-        {!controlsOpen && !isDesktop && (
+        <WeatherPanel
+          open={showWeather}
+          product={weatherProduct}
+          onProductChange={selectWeatherProduct}
+          onClose={() => setShowWeather(false)}
+          gliderLoading={gliderLoading}
+          gliderError={gliderError}
+          gliderForecast={gliderForecast}
+          selectedDate={selectedDate}
+          onSelectDate={setSelectedDate}
+          streetLoading={forecastLoading}
+          streetError={forecastError}
+          streetForecast={streetForecast}
+          hour={forecastHour || forecast?.hour || ""}
+          onSelectStreetDate={selectStreetDate}
+          onHourChange={setForecastHour}
+        />
+        {!controlsOpen && (
           <button
             type="button"
             onClick={() => setControlsOpen(true)}
-            className="pointer-events-auto absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-900/95 px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl backdrop-blur-md"
-            aria-label="Show map controls"
+            className="pointer-events-auto absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-900/95 px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl backdrop-blur-md sm:bottom-auto sm:top-16"
+            aria-expanded={false}
+            aria-label="Show layers"
           >
-            <svg
-              className="h-4 w-4 text-sky-400"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              aria-hidden
-            >
-              <path
-                fillRule="evenodd"
-                d="M2 4.25A2.25 2.25 0 014.25 2h11.5A2.25 2.25 0 0118 4.25v11.5A2.25 2.25 0 0115.75 18H4.25A2.25 2.25 0 012 15.75V4.25zm4.03 6.28a.75.75 0 00-1.06-1.06L4.97 9.47l-1.28-1.28a.75.75 0 00-1.06 1.06l1.75 1.75c.293.293.767.293 1.06 0l3.25-3.25zM13 8.25a.75.75 0 011.5 0v5.5a.75.75 0 01-1.5 0v-5.5zM11 10.5a.75.75 0 011.5 0v3.25a.75.75 0 01-1.5 0V10.5zM9 12a.75.75 0 011.5 0v1.75a.75.75 0 01-1.5 0V12z"
-                clipRule="evenodd"
-              />
-            </svg>
-            Map
+            Layers
           </button>
         )}
 
         <div
           className={[
-            "pointer-events-auto absolute bottom-3 left-3 right-3 flex flex-col gap-2 sm:left-auto sm:right-3 sm:max-w-[220px]",
-            controlsOpen || isDesktop ? "flex" : "hidden",
+            "pointer-events-auto absolute bottom-3 right-3 flex max-h-[min(70dvh,560px)] flex-col gap-2 overflow-y-auto sm:top-16 sm:bottom-auto sm:max-h-[calc(100%-5.5rem)]",
+            showWeather ? "sm:max-w-[240px]" : "sm:max-w-[260px]",
+            controlsOpen ? "flex" : "hidden",
+            hotspotOptionsOpen && showHotspots ? "w-[min(100%-1.5rem,280px)]" : "w-[min(100%-1.5rem,220px)]",
           ].join(" ")}
         >
           <div
@@ -243,31 +555,31 @@ export default function HotspotMap({
                   darkChrome ? "text-slate-500" : "text-slate-400",
                 ].join(" ")}
               >
-                Map controls
+                Layers
               </p>
-              {!isDesktop && (
-                <button
-                  type="button"
-                  onClick={() => setControlsOpen(false)}
-                  className={[
-                    "rounded-lg px-2 py-0.5 text-[10px] font-semibold transition",
-                    darkChrome
-                      ? "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
-                      : "text-slate-500 hover:bg-slate-100",
-                  ].join(" ")}
-                >
-                  Hide
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setControlsOpen(false)}
+                className={[
+                  "rounded-lg px-2 py-0.5 text-[10px] font-semibold transition",
+                  darkChrome
+                    ? "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                    : "text-slate-500 hover:bg-slate-100",
+                ].join(" ")}
+                aria-expanded={true}
+                aria-label="Collapse layers"
+              >
+                Hide
+              </button>
             </div>
-            <div className="grid grid-cols-4 gap-1 sm:grid-cols-2">
-              {(["street", "satellite", "topo", "dark"] as BaseLayer[]).map((layer) => (
+            <div className="grid grid-cols-5 gap-1">
+              {(["street", "satellite", "topo", "dark", "sectional"] as BaseLayer[]).map((layer) => (
                 <button
                   key={layer}
                   type="button"
                   onClick={() => setBase(layer)}
                   className={[
-                    "rounded-lg px-2 py-2 text-[11px] font-semibold transition sm:py-1.5",
+                    "rounded-lg px-1.5 py-1.5 text-[11px] font-semibold transition",
                     base === layer
                       ? darkChrome
                         ? "bg-sky-500 text-slate-950 shadow-sm"
@@ -281,34 +593,65 @@ export default function HotspotMap({
                 </button>
               ))}
             </div>
-            <label
-              className={[
-                "mt-2 flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-xs font-medium",
-                darkChrome ? "text-slate-300" : "text-slate-700",
-              ].join(" ")}
-            >
-              <input
-                type="checkbox"
-                checked={showHotspots}
-                onChange={(event) => setShowHotspots(event.target.checked)}
-                className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-sky-500 focus:ring-sky-500/40"
-              />
-              Show hotspots
-            </label>
-            <label
-              className={[
-                "mt-1 flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-xs font-medium",
-                darkChrome ? "text-slate-300" : "text-slate-700",
-              ].join(" ")}
-            >
-              <input
-                type="checkbox"
-                checked={showLive}
-                onChange={(event) => setShowLive(event.target.checked)}
-                className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500/40"
-              />
-              Live OGN traffic
-            </label>
+
+            <div className="mt-2 space-y-1">
+              <div className="flex items-center justify-between gap-2 rounded-lg px-1 py-1">
+                <label
+                  className={[
+                    "flex cursor-pointer items-center gap-2 text-xs font-medium",
+                    darkChrome ? "text-slate-300" : "text-slate-700",
+                  ].join(" ")}
+                >
+                  <input
+                    type="checkbox"
+                    checked={showHotspots}
+                    onChange={(event) => setShowHotspots(event.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-sky-500 focus:ring-sky-500/40"
+                  />
+                  Hotspots
+                </label>
+                {showHotspots && (
+                  <button
+                    type="button"
+                    onClick={() => setHotspotOptionsOpen((open) => !open)}
+                    className="text-[10px] font-semibold text-sky-400 hover:text-sky-300"
+                  >
+                    {hotspotOptionsOpen ? "Hide options" : "Options"}
+                  </button>
+                )}
+              </div>
+              {showHotspots && hotspotOptionsOpen && hotspotOptions}
+
+              <label
+                className={[
+                  "flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-xs font-medium",
+                  darkChrome ? "text-slate-300" : "text-slate-700",
+                ].join(" ")}
+              >
+                <input
+                  type="checkbox"
+                  checked={showLive}
+                  onChange={(event) => setShowLive(event.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500/40"
+                />
+                Live OGN traffic
+              </label>
+              <label
+                className={[
+                  "flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-xs font-medium",
+                  darkChrome ? "text-slate-300" : "text-slate-700",
+                ].join(" ")}
+              >
+                <input
+                  type="checkbox"
+                  checked={showWeather}
+                  onChange={(event) => setShowWeather(event.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-amber-500 focus:ring-amber-500/40"
+                />
+                Weather forecast
+              </label>
+            </div>
+
             {showLive && (
               <>
                 <p
@@ -350,7 +693,7 @@ export default function HotspotMap({
             )}
           </div>
 
-          {(hotspots.length > 0 || showLive) && (
+          {(showHotspots && hotspots.length > 0) || showLive ? (
             <div
               className={[
                 "rounded-xl border px-3 py-2 text-center text-xs font-medium shadow-lg backdrop-blur-md sm:text-left",
@@ -359,13 +702,13 @@ export default function HotspotMap({
                   : "border-white/80 bg-white/90 text-slate-600",
               ].join(" ")}
             >
-              {hotspots.length > 0 && (
+              {showHotspots && hotspots.length > 0 && (
                 <div>
                   {hotspots.length} hotspot{hotspots.length === 1 ? "" : "s"} on map
                 </div>
               )}
               {showLive && (
-                <div className={hotspots.length > 0 ? "mt-0.5" : ""}>
+                <div className={showHotspots && hotspots.length > 0 ? "mt-0.5" : ""}>
                   Live data ©{" "}
                   <a
                     href="https://www.glidernet.org/"
@@ -378,7 +721,7 @@ export default function HotspotMap({
                 </div>
               )}
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

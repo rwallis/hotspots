@@ -1,0 +1,228 @@
+"use client";
+
+import GliderForecastView from "@/components/GliderForecastView";
+import StreetWaveForecastView from "@/components/StreetWaveForecastView";
+import {
+  reachabilityLabel,
+  verdictColor,
+  verdictLabel,
+} from "@/lib/forecast/streetWave";
+import type {
+  GliderForecastDto,
+  StreetWaveDaysDto,
+  WeatherProduct,
+} from "@/lib/forecast/types";
+
+type Props = {
+  open: boolean;
+  product: WeatherProduct;
+  onProductChange: (product: WeatherProduct) => void;
+  onClose: () => void;
+  gliderLoading: boolean;
+  gliderError: string | null;
+  gliderForecast: GliderForecastDto | null;
+  selectedDate: string;
+  onSelectDate: (date: string) => void;
+  streetLoading: boolean;
+  streetError: string | null;
+  streetForecast: StreetWaveDaysDto | null;
+  hour: string;
+  onSelectStreetDate: (date: string, bestHour: string | null) => void;
+  onHourChange: (hour: string) => void;
+};
+
+function feet(meters: number | null): string {
+  if (meters == null) return "—";
+  return `${Math.round(meters * 3.28084).toLocaleString()} ft`;
+}
+
+export default function WeatherPanel({
+  open,
+  product,
+  onProductChange,
+  onClose,
+  gliderLoading,
+  gliderError,
+  gliderForecast,
+  selectedDate,
+  onSelectDate,
+  streetLoading,
+  streetError,
+  streetForecast,
+  hour,
+  onSelectStreetDate,
+  onHourChange,
+}: Props) {
+  if (!open) return null;
+
+  const selectedDay =
+    streetForecast?.days.find((day) => day.date === selectedDate) ??
+    streetForecast?.days[0] ??
+    null;
+  const selectedHour =
+    selectedDay?.hours.find((item) => item.time === hour) ??
+    selectedDay?.hours.find((item) => item.time === selectedDay.bestHour) ??
+    selectedDay?.hours[0] ??
+    null;
+  const score = selectedHour?.score;
+  const color = score ? verdictColor(score.verdict) : "#64748b";
+
+  return (
+    <div className="pointer-events-auto absolute bottom-3 left-3 top-14 z-[1000] flex w-[min(100%-1.5rem,380px)] flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-950/92 shadow-2xl backdrop-blur-md sm:top-16">
+      <div className="flex items-start justify-between gap-2 border-b border-slate-800 px-3 py-2.5">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-sky-400">
+            Weather forecast
+          </p>
+          <h2 className="text-sm font-bold text-slate-100">Soaring weather</h2>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+        >
+          Hide
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-1 border-b border-slate-800 p-2">
+        <button
+          type="button"
+          onClick={() => onProductChange("glider")}
+          className={[
+            "rounded-lg px-2 py-1.5 text-[11px] font-semibold",
+            product === "glider"
+              ? "bg-sky-500 text-slate-950"
+              : "bg-slate-800 text-slate-300 hover:bg-slate-700",
+          ].join(" ")}
+        >
+          Glider forecast
+        </button>
+        <button
+          type="button"
+          onClick={() => onProductChange("street-wave")}
+          className={[
+            "rounded-lg px-2 py-1.5 text-[11px] font-semibold",
+            product === "street-wave"
+              ? "bg-violet-500 text-white"
+              : "bg-slate-800 text-slate-300 hover:bg-slate-700",
+          ].join(" ")}
+        >
+          Cloud street wave
+        </button>
+      </div>
+
+      <div className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
+        {product === "glider" ? (
+          <GliderForecastView
+            loading={gliderLoading}
+            error={gliderError}
+            forecast={gliderForecast}
+            selectedDate={selectedDate}
+            onSelectDate={onSelectDate}
+          />
+        ) : (
+          <>
+            <StreetWaveForecastView
+              loading={streetLoading}
+              error={streetError}
+              forecast={streetForecast}
+              selectedDate={selectedDate}
+              selectedHour={selectedHour?.time ?? hour}
+              onSelectDate={onSelectStreetDate}
+              onSelectHour={onHourChange}
+            />
+            {score && (
+              <>
+                <div
+                  className="rounded-xl border px-3 py-2"
+                  style={{ borderColor: `${color}66`, background: `${color}18` }}
+                >
+                  <div className="text-sm font-bold text-slate-100">
+                    {verdictLabel(score.verdict)}
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                    {score.summary}
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Confidence {score.confidence}% ·{" "}
+                    {score.cumulusStreets ? "Cumulus streets" : "Blue streets possible"}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <Stat label="Reachability" value={reachabilityLabel(score.reachability)} />
+                  <Stat
+                    label="Street heading"
+                    value={
+                      score.streetHeadingDeg != null
+                        ? `${score.streetHeadingDeg}°`
+                        : "—"
+                    }
+                  />
+                  <Stat label="Street top" value={feet(score.streetTopM)} />
+                  <Stat label="Wave start" value={feet(score.waveStartM)} />
+                  <Stat label="Gap" value={feet(score.gapM)} />
+                  <Stat label="Inversion" value={feet(score.inversionHeightM)} />
+                  <Stat
+                    label="Shear"
+                    value={
+                      score.shearPerKm != null
+                        ? `${score.shearPerKm.toFixed(1)} m/s/km`
+                        : "—"
+                    }
+                  />
+                  <Stat
+                    label="Crossing angle"
+                    value={
+                      score.crossingAngleDeg != null
+                        ? `${Math.round(score.crossingAngleDeg)}°`
+                        : "—"
+                    }
+                  />
+                </div>
+
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-400">
+                    Supports the forecast
+                  </p>
+                  <ul className="mt-1 space-y-1 text-[11px] leading-snug text-slate-300">
+                    {score.reasonsPassed.map((reason) => (
+                      <li key={reason}>• {reason}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-amber-400">
+                    Against the forecast
+                  </p>
+                  <ul className="mt-1 space-y-1 text-[11px] leading-snug text-slate-400">
+                    {score.reasonsFailed.map((reason) => (
+                      <li key={reason}>• {reason}</li>
+                    ))}
+                  </ul>
+                </div>
+              </>
+            )}
+            <p className="text-[10px] leading-snug text-slate-500">
+              Planning aid only. Stars rate the street-wave day from Open-Meteo
+              profiles. Click a day, then an hour, to update the map. Click the map
+              to score another spot.
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-slate-800 bg-slate-900/70 px-2 py-1.5">
+      <div className="text-[9px] font-bold uppercase tracking-wide text-slate-500">
+        {label}
+      </div>
+      <div className="text-xs font-semibold text-slate-100">{value}</div>
+    </div>
+  );
+}
