@@ -161,8 +161,9 @@ export default function MapHelpCard({ onDismiss }: MapHelpCardProps) {
                     <strong className="text-slate-300">Cloud street wave</strong>. Day
                     cards show stars; pick a day for the hour-by-hour table. Expand the
                     hourly table for temperature, trigger temperature, thermal index,
-                    and K Index. Climb is shown in knots, and wind includes gusts. Tap Full screen to enlarge
-                    the weather panel. Hover Trigger, TI, or K for what the numbers mean.
+                    and K Index. Climb is shown in knots, and wind includes gusts. Drag
+                    the right edge to slide the weather panel wider, or tap Full screen
+                    to enlarge it. Hover Trigger, TI, or K for what the numbers mean.
                   </li>
                 </ul>
               </div>

@@ -259,6 +259,7 @@ export default function HelpPage() {
                 numbers mean. Tap{" "}
                 <strong className="text-slate-100">Full screen</strong> to enlarge the
                 weather panel; the hourly indexes show automatically in that view.
+                Drag the right edge of the panel to slide it wider or narrower.
               </li>
               <li>
                 Cloud street wave uses the same day-card layout. Each day shows stars,

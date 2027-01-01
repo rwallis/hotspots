@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import GliderForecastView from "@/components/GliderForecastView";
 import StreetWaveForecastView from "@/components/StreetWaveForecastView";
 import {
@@ -39,6 +39,14 @@ function feet(meters: number | null): string {
   return `${Math.round(meters * 3.28084).toLocaleString()} ft`;
 }
 
+const DEFAULT_PANEL_WIDTH = 380;
+const MIN_PANEL_WIDTH = 280;
+
+function clampPanelWidth(next: number): number {
+  const max = Math.max(MIN_PANEL_WIDTH, window.innerWidth - 24);
+  return Math.min(max, Math.max(MIN_PANEL_WIDTH, Math.round(next)));
+}
+
 export default function WeatherPanel({
   open,
   product,
@@ -59,6 +67,8 @@ export default function WeatherPanel({
   onHourChange,
 }: Props) {
   const [expanded, setExpanded] = useState(false);
+  const [panelWidth, setPanelWidth] = useState(DEFAULT_PANEL_WIDTH);
+  const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
 
   if (!open && expanded) {
     setExpanded(false);
@@ -72,6 +82,12 @@ export default function WeatherPanel({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [expanded]);
+
+  useEffect(() => {
+    const onResize = () => setPanelWidth((value) => clampPanelWidth(value));
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   if (!open) return null;
 
@@ -93,8 +109,13 @@ export default function WeatherPanel({
         "pointer-events-auto absolute flex flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-950/92 shadow-2xl backdrop-blur-md",
         expanded
           ? "inset-x-2 bottom-2 top-14 z-[1100] sm:inset-x-3 sm:bottom-3 sm:top-16"
-          : "bottom-16 left-3 top-14 w-[min(100%-1.5rem,380px)] sm:bottom-3 sm:top-16",
+          : "bottom-16 left-3 top-14 sm:bottom-3 sm:top-16",
       ].join(" ")}
+      style={
+        expanded
+          ? undefined
+          : { width: `min(${panelWidth}px, calc(100% - 1.5rem))` }
+      }
     >
       <div className="flex items-start justify-between gap-2 border-b border-slate-800 px-3 py-2.5">
         <div>
@@ -269,6 +290,48 @@ export default function WeatherPanel({
           </>
         )}
       </div>
+      {!expanded && (
+        <button
+          type="button"
+          aria-label="Slide to resize weather panel"
+          title="Drag to resize"
+          className="absolute inset-y-0 right-0 z-10 flex w-4 cursor-ew-resize items-center justify-center touch-none"
+          onPointerDown={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            dragRef.current = {
+              startX: event.clientX,
+              startWidth: panelWidth,
+            };
+            const onMove = (moveEvent: PointerEvent) => {
+              if (!dragRef.current) return;
+              const delta = moveEvent.clientX - dragRef.current.startX;
+              setPanelWidth(clampPanelWidth(dragRef.current.startWidth + delta));
+            };
+            const onUp = () => {
+              dragRef.current = null;
+              window.removeEventListener("pointermove", onMove);
+              window.removeEventListener("pointerup", onUp);
+              window.removeEventListener("pointercancel", onUp);
+            };
+            window.addEventListener("pointermove", onMove);
+            window.addEventListener("pointerup", onUp);
+            window.addEventListener("pointercancel", onUp);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowRight") {
+              event.preventDefault();
+              setPanelWidth((value) => clampPanelWidth(value + 24));
+            }
+            if (event.key === "ArrowLeft") {
+              event.preventDefault();
+              setPanelWidth((value) => clampPanelWidth(value - 24));
+            }
+          }}
+        >
+          <span className="h-12 w-1 rounded-full bg-slate-400" />
+        </button>
+      )}
     </div>
   );
 }
