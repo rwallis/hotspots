@@ -165,8 +165,9 @@ export default function MapHelpCard({ onDismiss }: MapHelpCardProps) {
                     temperature, thermal index, and K Index. Climb is shown in knots,
                     and wind includes gusts. Drag the right edge to slide the weather
                     panel wider, or tap Full screen to enlarge it. Full screen cloud
-                    behavior also shows thermal spacing. Hover Trigger, TI, or K for
-                    what the numbers mean.
+                    behavior also shows thermal spacing. Forecast heights such as
+                    thermal top, cloud base, and inversion are labeled AGL. Hover
+                    Trigger, TI, or K for what the numbers mean.
                   </li>
                 </ul>
               </div>

@@ -18,9 +18,9 @@ type Props = {
   hourLabel: string;
 };
 
-function feet(meters: number | null): string {
+function feetAgl(meters: number | null): string {
   if (meters == null) return "—";
-  return `${Math.round(meters * 3.28084).toLocaleString()} ft`;
+  return `${Math.round(meters * 3.28084).toLocaleString()} ft AGL`;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -106,8 +106,8 @@ export default function CloudStreetBrief({ score, hourLabel }: Props) {
       )}
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-        <Stat label="Cloud base" value={feet(score.lclM)} />
-        <Stat label="Thermal depth" value={feet(score.thermalDepthM)} />
+        <Stat label="Cloud base" value={feetAgl(score.lclM)} />
+        <Stat label="Thermal depth" value={feetAgl(score.thermalDepthM)} />
         <Stat
           label="Street heading"
           value={
@@ -116,7 +116,7 @@ export default function CloudStreetBrief({ score, hourLabel }: Props) {
         />
         <Stat
           label="Cap"
-          value={feet(score.inversionHeightM)}
+          value={feetAgl(score.inversionHeightM)}
         />
         <Stat
           label={streets ? "Across streets" : "Thermal spacing"}

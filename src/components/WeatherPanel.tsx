@@ -40,6 +40,11 @@ function feet(meters: number | null): string {
   return `${Math.round(meters * 3.28084).toLocaleString()} ft`;
 }
 
+function feetAgl(meters: number | null): string {
+  if (meters == null) return "—";
+  return `${Math.round(meters * 3.28084).toLocaleString()} ft AGL`;
+}
+
 function formatHourLabel(value: string): string {
   const hour = Number(value.slice(11, 13));
   if (!Number.isFinite(hour)) return value;
@@ -253,10 +258,10 @@ export default function WeatherPanel({
                         : "—"
                     }
                   />
-                  <Stat label="Street top" value={feet(score.streetTopM)} />
-                  <Stat label="Wave start" value={feet(score.waveStartM)} />
+                  <Stat label="Street top" value={feetAgl(score.streetTopM)} />
+                  <Stat label="Wave start" value={feetAgl(score.waveStartM)} />
                   <Stat label="Gap" value={feet(score.gapM)} />
-                  <Stat label="Inversion" value={feet(score.inversionHeightM)} />
+                  <Stat label="Inversion" value={feetAgl(score.inversionHeightM)} />
                   <Stat
                     label="Shear"
                     value={

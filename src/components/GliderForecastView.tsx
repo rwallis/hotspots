@@ -175,7 +175,7 @@ export default function GliderForecastView({
                         </td>
                         <td className="px-2 py-1">
                           {hour.thermalTopFt > 0
-                            ? `${hour.thermalTopFt.toLocaleString()} ft`
+                            ? `${hour.thermalTopFt.toLocaleString()} ft AGL`
                             : "—"}
                         </td>
                         <td className="px-2 py-1">

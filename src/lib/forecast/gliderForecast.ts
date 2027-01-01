@@ -244,7 +244,7 @@ export function scoreGliderDay(
   }
   if (best.climbFpm >= 140) {
     bullets.push(
-      `${climbKt(best.climbFpm).toFixed(1)} kt thermals up to ${best.thermalTopFt.toLocaleString()} ft`,
+      `${climbKt(best.climbFpm).toFixed(1)} kt thermals up to ${best.thermalTopFt.toLocaleString()} ft AGL`,
     );
   } else {
     bullets.push("Weak or no usable thermals");

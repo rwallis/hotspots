@@ -13,7 +13,7 @@ const PROFILE_AGL_FT = [0, 2000, 4000, 6000, 7500] as const;
 export const CLOUD_PATTERN_HINT = [
   {
     value: "Scattered cumulus",
-    meaning: "Light wind and even heating. Expect isolated cumulus over thermals.",
+    meaning: "Light wind and even heating.",
   },
   {
     value: "Cloud streets",
@@ -183,7 +183,7 @@ export function buildWindProfile(
     const wind = interpolateWind(profile, heightM);
     return {
       aglFt,
-      label: aglFt === 0 ? "Surface" : `${aglFt.toLocaleString()} ft`,
+      label: aglFt === 0 ? "Surface" : `${aglFt.toLocaleString()} ft AGL`,
       windDir: Math.round(wind?.windDir ?? hour.windDir),
       windKt: Math.round((wind?.windMs ?? hour.windMs) * MS_TO_KT),
     };
@@ -201,7 +201,7 @@ export function buildWindProfile(
       const wind = interpolateWind(profile, surfaceHeight + inversionAglM);
       rows.push({
         aglFt: capFt,
-        label: `Cap ${capFt.toLocaleString()} ft`,
+        label: `Cap ${capFt.toLocaleString()} ft AGL`,
         windDir: Math.round(wind?.windDir ?? hour.windDir),
         windKt: Math.round((wind?.windMs ?? hour.windMs) * MS_TO_KT),
       });
@@ -293,7 +293,7 @@ export function classifyCloudPattern(input: {
   return {
     pattern: "scattered_cumulus",
     summary:
-      "Light or less organized wind with usable heating favors scattered cumulus over individual thermals.",
+      "Scattered cumulus.",
     overdevelopment,
   };
 }

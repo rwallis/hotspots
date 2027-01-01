@@ -255,7 +255,8 @@ export default function HelpPage() {
                 and cloud notes. Pick a day to see the hour-by-hour table. Tap{" "}
                 <strong className="text-slate-100">Expand</strong> on the hourly table to
                 add temperature, trigger temperature, thermal index (TI), and K Index.
-                Climb is shown in knots, and wind includes gusts. Hover or tap Trigger, TI, or K for what the
+                Climb is shown in knots, and wind includes gusts. Thermal tops are
+                heights above ground and are labeled AGL. Hover or tap Trigger, TI, or K for what the
                 numbers mean. Tap{" "}
                 <strong className="text-slate-100">Full screen</strong> to enlarge the
                 weather panel; the hourly indexes show automatically in that view.
@@ -299,7 +300,9 @@ export default function HelpPage() {
                 Day cards show the most likely cloud pattern. The hour-by-hour table
                 lists that pattern in the Forecast column, plus reachability, street
                 heading, and shear. Selecting an hour shows inversion height, wave
-                start, and the supporting checks. Full screen also shows thermal
+                start, and the supporting checks. Those heights, plus cloud base,
+                thermal depth, and the wind profile, are above ground and labeled
+                AGL. Full screen also shows thermal
                 spacing in miles, a course heading for along-track gaps, and the wind
                 profile.
               </li>
