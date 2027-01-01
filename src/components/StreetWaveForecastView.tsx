@@ -2,9 +2,11 @@
 
 import { starText } from "@/lib/forecast/gliderForecast";
 import {
-  reachabilityLabel,
-  verdictLabel,
-} from "@/lib/forecast/streetWave";
+  cloudPatternLabel,
+  formatMiles,
+  isStreetPattern,
+} from "@/lib/forecast/cloudPattern";
+import { reachabilityLabel } from "@/lib/forecast/streetWave";
 import type { StreetWaveDaysDto } from "@/lib/forecast/types";
 
 type Props = {
@@ -44,7 +46,7 @@ export default function StreetWaveForecastView({
   return (
     <div className="space-y-3">
       {loading && (
-        <p className="text-xs text-slate-400">Loading street-wave forecast…</p>
+        <p className="text-xs text-slate-400">Loading cloud behavior forecast…</p>
       )}
       {error && <p className="text-xs text-amber-400">{error}</p>}
       {forecast && (
@@ -103,6 +105,9 @@ export default function StreetWaveForecastView({
                       <th className="px-2 py-1.5 font-semibold">Reach</th>
                       <th className="px-2 py-1.5 font-semibold">Heading</th>
                       <th className="px-2 py-1.5 font-semibold">Shear</th>
+                      {expanded && (
+                        <th className="px-2 py-1.5 font-semibold">Spacing</th>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -129,7 +134,9 @@ export default function StreetWaveForecastView({
                           <td className="px-2 py-1 font-medium text-slate-200">
                             {formatHour(hour.time)}
                           </td>
-                          <td className="px-2 py-1">{verdictLabel(hour.score.verdict)}</td>
+                          <td className="px-2 py-1">
+                            {cloudPatternLabel(hour.score.cloudPattern)}
+                          </td>
                           <td className="px-2 py-1">
                             {wave ? reachabilityLabel(hour.score.reachability) : "—"}
                           </td>
@@ -143,6 +150,18 @@ export default function StreetWaveForecastView({
                               ? hour.score.shearPerKm.toFixed(1)
                               : "—"}
                           </td>
+                          {expanded && (
+                            <td className="px-2 py-1">
+                              {hour.score.cloudPattern === "little_convection"
+                                ? "—"
+                                : formatMiles(
+                                    isStreetPattern(hour.score.cloudPattern)
+                                      ? (hour.score.streetSpacingKm ??
+                                        hour.score.cellSpacingKm)
+                                      : hour.score.cellSpacingKm,
+                                  )}
+                            </td>
+                          )}
                         </tr>
                       );
                     })}

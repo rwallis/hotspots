@@ -1,7 +1,9 @@
+import { cloudPatternLabel } from "@/lib/forecast/cloudPattern";
 import {
   reachabilityLabel,
   verdictLabel,
 } from "@/lib/forecast/streetWave";
+import type { CloudPatternId } from "@/lib/forecast/types";
 import type {
   StreetWaveDayDto,
   StreetWaveHourDto,
@@ -45,6 +47,20 @@ function isWave(verdict: StreetWaveVerdict): boolean {
 
 function isStreetOrWave(verdict: StreetWaveVerdict): boolean {
   return verdict !== "unlikely";
+}
+
+function mostLikelyPattern(hours: StreetWaveHourDto[]): CloudPatternId {
+  if (hours.length === 0) return "little_convection";
+  const active = hours.filter(
+    (hour) => hour.score.cloudPattern !== "little_convection",
+  );
+  const pool = active.length > 0 ? active : hours;
+  const counts = new Map<CloudPatternId, number>();
+  for (const hour of pool) {
+    const pattern = hour.score.cloudPattern;
+    counts.set(pattern, (counts.get(pattern) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort((left, right) => right[1] - left[1])[0][0];
 }
 
 function bestHourOf(hours: StreetWaveHourDto[]): StreetWaveHourDto | null {
@@ -111,7 +127,6 @@ export function scoreStreetWaveDay(
   const best = bestHourOf(soaringHours.length > 0 ? soaringHours : daytime);
   const waveWindow = windowHours(hours, (score) => isWave(score.verdict));
   const streetWindow = windowHours(hours, (score) => isStreetOrWave(score.verdict));
-  const window = waveWindow.length > 0 ? waveWindow : streetWindow;
 
   const bullets: string[] = [];
   if (waveWindow.length > 0) {
@@ -134,31 +149,27 @@ export function scoreStreetWaveDay(
     bullets.push("No street or wave window");
   }
 
+  const patternHours = soaringHours.length > 0 ? soaringHours : daytime;
+  const pattern = mostLikelyPattern(patternHours);
+  bullets.unshift(cloudPatternLabel(pattern));
+
   if (best) {
-    bullets.push(verdictLabel(best.score.verdict));
     if (isWave(best.score.verdict)) {
+      bullets.push(verdictLabel(best.score.verdict));
       bullets.push(reachabilityLabel(best.score.reachability));
     }
-    if (best.score.streetHeadingDeg != null && isStreetOrWave(best.score.verdict)) {
+    if (
+      best.score.streetHeadingDeg != null &&
+      (pattern === "cloud_streets" || pattern === "blue_streets")
+    ) {
       bullets.push(`Street heading ${best.score.streetHeadingDeg}°`);
     }
-    if (best.score.shearPerKm != null) {
+    if (best.score.shearPerKm != null && isStreetOrWave(best.score.verdict)) {
       bullets.push(`Shear ${best.score.shearPerKm.toFixed(1)} m/s/km`);
     }
   }
 
-  const summary =
-    stars >= 5
-      ? "Strong street-wave day"
-      : stars === 4
-        ? "Street wave likely"
-        : stars === 3
-          ? window === waveWindow && waveWindow.length > 0
-            ? "Street wave possible"
-            : "Cloud streets likely"
-          : stars === 2
-            ? "Limited streets"
-            : "Unlikely";
+  const summary = cloudPatternLabel(pattern);
 
   return {
     date,

@@ -1,3 +1,9 @@
+import {
+  buildWindProfile,
+  classifyCloudPattern,
+  spacingFromDepthKm,
+  thermalDepthM,
+} from "@/lib/forecast/cloudPattern";
 import type {
   ProfileLevel,
   ReachabilityGrade,
@@ -164,10 +170,14 @@ export function scoreStreetWave(hour: SoundingHour): StreetWaveScore {
     0,
   );
 
-  if (hour.windMs >= 3.5 || meanBl.speed >= 5) {
-    reasonsPassed.push("Fresh wind in the convective layer");
+  const briskSurface = hour.windMs >= 5.1;
+  const windIncreaseMs = maxBlWind - hour.windMs;
+  const windIncreases = windIncreaseMs >= 5.1;
+
+  if (briskSurface) {
+    reasonsPassed.push("Surface wind is brisk enough for streets");
   } else {
-    reasonsFailed.push("Wind in the convective layer is light");
+    reasonsFailed.push("Surface wind is light for organized streets");
   }
 
   if (dirSpread <= 45) {
@@ -184,18 +194,18 @@ export function scoreStreetWave(hour: SoundingHour): StreetWaveScore {
     reasonsFailed.push("No clear inversion or stable cap found");
   }
 
-  if (maxBlWind >= 8) {
-    reasonsPassed.push("Wind increases with height in the convective layer");
+  if (windIncreases) {
+    reasonsPassed.push("Wind increases by about 10 kt or more through the thermal layer");
   } else {
-    reasonsFailed.push("Wind does not reach ~8 m/s aloft in the convective layer");
+    reasonsFailed.push("Wind does not increase enough from the surface to the thermal top");
   }
 
   let streetPoints = 0;
   if (heating) streetPoints += 2;
-  if (hour.windMs >= 3.5 || meanBl.speed >= 5) streetPoints += 1;
+  if (briskSurface) streetPoints += 2;
   if (dirSpread <= 45) streetPoints += 1;
   if (inversion) streetPoints += 2;
-  if (maxBlWind >= 8) streetPoints += 1;
+  if (windIncreases) streetPoints += 1;
 
   const below = inversion
     ? interpolateLevel(profile, Math.max(surfaceHeight + 50, inversion.heightM - 250))
@@ -241,8 +251,17 @@ export function scoreStreetWave(hour: SoundingHour): StreetWaveScore {
   if (crossingOk) wavePoints += 2;
 
   let verdict: StreetWaveVerdict = "unlikely";
-  if (streetPoints >= 6) verdict = "likely_streets";
-  else if (streetPoints >= 4) verdict = "possible_streets";
+  if (
+    heating &&
+    briskSurface &&
+    inversion &&
+    dirSpread <= 45 &&
+    streetPoints >= 7
+  ) {
+    verdict = "likely_streets";
+  } else if (heating && briskSurface && inversion && streetPoints >= 5) {
+    verdict = "possible_streets";
+  }
 
   if (verdict !== "unlikely" && inversion && shearOk && crossingOk && wavePoints >= 5) {
     verdict = "likely_street_wave";
@@ -280,6 +299,25 @@ export function scoreStreetWave(hour: SoundingHour): StreetWaveScore {
 
   const streetSpacingKm =
     inversionAgl != null ? Math.round(((inversionAgl * 3) / 1000) * 10) / 10 : null;
+  const depthM = thermalDepthM({
+    streetTopM,
+    inversionHeightM: inversionAgl,
+    boundaryLayerM: hour.boundaryLayerM,
+  });
+  const cellSpacingKm = depthM != null ? spacingFromDepthKm(depthM, 2.5) : null;
+  const cellSpacingMinKm = depthM != null ? spacingFromDepthKm(depthM, 2) : null;
+  const cellSpacingMaxKm = depthM != null ? spacingFromDepthKm(depthM, 3.5) : null;
+  const cloud = classifyCloudPattern({
+    hour,
+    heating,
+    dirSpread,
+    lclM,
+    thermalDepthM: depthM,
+    inversionStrengthC,
+    verdict,
+    cumulusStreets,
+  });
+  const windProfile = buildWindProfile(hour, inversionAgl);
 
   const confidence = clamp(
     Math.round(((streetPoints + wavePoints) / 12) * 100),
@@ -321,6 +359,14 @@ export function scoreStreetWave(hour: SoundingHour): StreetWaveScore {
     gapM,
     thermalLikely,
     cumulusStreets,
+    cloudPattern: cloud.pattern,
+    cloudPatternSummary: cloud.summary,
+    overdevelopment: cloud.overdevelopment,
+    thermalDepthM: depthM,
+    cellSpacingKm,
+    cellSpacingMinKm,
+    cellSpacingMaxKm,
+    windProfile,
     reasonsPassed,
     reasonsFailed,
     summary,

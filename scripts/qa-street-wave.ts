@@ -1,3 +1,7 @@
+import {
+  alongTrackSpacingKm,
+  kmToMiles,
+} from "../src/lib/forecast/cloudPattern";
 import { scoreStreetWave } from "../src/lib/forecast/streetWave";
 import { scoreStreetWaveDay } from "../src/lib/forecast/streetWaveDays";
 import type { SoundingHour, StreetWaveHourDto } from "../src/lib/forecast/types";
@@ -42,8 +46,18 @@ const unlikelyDay: SoundingHour = {
   ],
 };
 
+const lightWindDay: SoundingHour = {
+  ...streetWaveDay,
+  windMs: 3.2,
+  levels: streetWaveDay.levels.map((level) => ({
+    ...level,
+    windMs: Math.max(level.windMs, 8),
+  })),
+};
+
 const wave = scoreStreetWave(streetWaveDay);
 const night = scoreStreetWave(unlikelyDay);
+const lightWind = scoreStreetWave(lightWindDay);
 
 assert(
   wave.verdict === "likely_street_wave" || wave.verdict === "possible_street_wave",
@@ -54,6 +68,37 @@ assert(
   `Expected reachable/marginal wave, got ${wave.reachability}`,
 );
 assert(night.verdict === "unlikely", `Expected unlikely night, got ${night.verdict}`);
+assert(
+  wave.cloudPattern === "cloud_streets" || wave.cloudPattern === "blue_streets",
+  `Expected a street pattern, got ${wave.cloudPattern}`,
+);
+assert(
+  wave.cellSpacingKm != null && wave.cellSpacingKm > 2,
+  `Expected Reichmann spacing, got ${wave.cellSpacingKm}`,
+);
+assert(
+  wave.windProfile.length >= 3,
+  `Expected a wind profile, got ${wave.windProfile.length} levels`,
+);
+assert(
+  night.cloudPattern === "little_convection",
+  `Expected little convection at night, got ${night.cloudPattern}`,
+);
+assert(
+  lightWind.verdict === "unlikely",
+  `Expected light surface wind to rule out streets, got ${lightWind.verdict}`,
+);
+assert(
+  lightWind.cloudPattern !== "cloud_streets" &&
+    lightWind.cloudPattern !== "blue_streets",
+  `Expected a non-street pattern in light wind, got ${lightWind.cloudPattern}`,
+);
+const doubled = alongTrackSpacingKm(4, 40, 10);
+assert(
+  doubled != null && Math.abs(doubled - 8) < 0.05,
+  `Expected 30° crossing to double spacing, got ${doubled}`,
+);
+assert(kmToMiles(1.609344) > 0.99 && kmToMiles(1.609344) < 1.01, "Mile conversion failed");
 
 function hoursFrom(
   date: string,
@@ -80,7 +125,15 @@ const poorDay = scoreStreetWaveDay(
 
 assert(waveDay.stars >= 4, `Expected a strong street-wave day, got ${waveDay.stars}`);
 assert(waveDay.bestHour != null, "Expected a best hour on the wave day");
+assert(
+  waveDay.summary === "Cloud streets" || waveDay.summary === "Blue streets",
+  `Expected a street pattern day summary, got ${waveDay.summary}`,
+);
 assert(poorDay.stars === 1, `Expected an unlikely day, got ${poorDay.stars}`);
+assert(
+  poorDay.summary === "Little convection",
+  `Expected little convection day summary, got ${poorDay.summary}`,
+);
 
 console.log("street-wave fixtures passed");
 console.log("wave day:", wave.verdict, wave.reachability, wave.summary);

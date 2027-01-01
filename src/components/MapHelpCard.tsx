@@ -71,7 +71,7 @@ export default function MapHelpCard({ onDismiss }: MapHelpCardProps) {
               <li>
                 <strong className="text-slate-100">Map-first layout</strong> — the map fills
                 the page. Layers sit on the map: Hotspots, Live OGN traffic, and
-                Weather forecast. Cloud street wave is chosen inside the weather panel.
+                Weather forecast. Cloud behavior is chosen inside the weather panel.
               </li>
               <li>
                 <strong className="text-slate-100">Hotspot options</strong> — with{" "}
@@ -83,7 +83,7 @@ export default function MapHelpCard({ onDismiss }: MapHelpCardProps) {
                 <strong className="text-slate-100">Weather forecast</strong> — turn on the
                 weather panel to choose a{" "}
                 <strong className="text-slate-100">glider forecast</strong> or{" "}
-                <strong className="text-slate-100">cloud street wave</strong>. Both use day
+                <strong className="text-slate-100">cloud behavior</strong>. Both use day
                 cards with stars and an hour-by-hour table. An amber pin marks the
                 forecast location.
               </li>
@@ -158,12 +158,15 @@ export default function MapHelpCard({ onDismiss }: MapHelpCardProps) {
                   </li>
                   <li>
                     Choose <strong className="text-slate-300">Glider forecast</strong> or{" "}
-                    <strong className="text-slate-300">Cloud street wave</strong>. Day
-                    cards show stars; pick a day for the hour-by-hour table. Expand the
-                    hourly table for temperature, trigger temperature, thermal index,
-                    and K Index. Climb is shown in knots, and wind includes gusts. Drag
-                    the right edge to slide the weather panel wider, or tap Full screen
-                    to enlarge it. Hover Trigger, TI, or K for what the numbers mean.
+                    <strong className="text-slate-300">Cloud behavior</strong>. Day
+                    cards show the most likely cloud pattern; pick a day for the
+                    hour-by-hour table. The Forecast column is that hour’s most likely
+                    pattern. Expand the glider hourly table for temperature, trigger
+                    temperature, thermal index, and K Index. Climb is shown in knots,
+                    and wind includes gusts. Drag the right edge to slide the weather
+                    panel wider, or tap Full screen to enlarge it. Full screen cloud
+                    behavior also shows thermal spacing. Hover Trigger, TI, or K for
+                    what the numbers mean.
                   </li>
                 </ul>
               </div>

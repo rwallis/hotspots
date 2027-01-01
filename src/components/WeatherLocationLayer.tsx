@@ -65,7 +65,7 @@ export default function WeatherLocationLayer({
                 {formatCoord(lat)}, {formatCoord(lon)}
               </div>
               <div className="text-xs text-slate-600">
-                Glider forecast and cloud street wave both use this point. Click
+                Glider forecast and cloud behavior both use this point. Click
                 the map to move the pin.
               </div>
             </div>

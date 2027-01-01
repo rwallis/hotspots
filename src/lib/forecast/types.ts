@@ -5,6 +5,22 @@ export type StreetWaveVerdict =
   | "possible_street_wave"
   | "likely_street_wave";
 
+export type CloudPatternId =
+  | "little_convection"
+  | "blue_thermals"
+  | "scattered_cumulus"
+  | "cloud_streets"
+  | "blue_streets"
+  | "disorganized"
+  | "overdevelopment";
+
+export type WindProfileLevel = {
+  aglFt: number;
+  label: string;
+  windDir: number;
+  windKt: number;
+};
+
 export type ReachabilityGrade = "not_reachable" | "marginal" | "reachable";
 
 export type ProfileLevel = {
@@ -44,6 +60,14 @@ export type StreetWaveScore = {
   gapM: number | null;
   thermalLikely: boolean;
   cumulusStreets: boolean;
+  cloudPattern: CloudPatternId;
+  cloudPatternSummary: string;
+  overdevelopment: boolean;
+  thermalDepthM: number | null;
+  cellSpacingKm: number | null;
+  cellSpacingMinKm: number | null;
+  cellSpacingMaxKm: number | null;
+  windProfile: WindProfileLevel[];
   reasonsPassed: string[];
   reasonsFailed: string[];
   summary: string;

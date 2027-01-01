@@ -51,8 +51,8 @@ export default function HelpPage() {
               <li>
                 <strong className="text-slate-100">Weather forecast</strong> — open the
                 weather panel to pick a glider forecast with day cards and stars, or the
-                cloud street wave score. An amber pin marks the forecast location.
-                Choosing cloud street wave also draws the street-wave overlay on the map.
+                cloud behavior forecast. An amber pin marks the forecast location.
+                Choosing Cloud behavior also draws the street-wave overlay on the map.
               </li>
               <li>
                 <strong className="text-slate-100">FAA sectional</strong> — choose{" "}
@@ -232,7 +232,7 @@ export default function HelpPage() {
               <strong className="text-slate-100">Weather forecast</strong> to show the
               soaring weather panel. Choose{" "}
               <strong className="text-slate-100">Glider forecast</strong> or{" "}
-              <strong className="text-slate-100">Cloud street wave</strong> inside the panel.
+              <strong className="text-slate-100">Cloud behavior</strong> inside the panel.
             </p>
             <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-slate-300">
               <li>
@@ -242,7 +242,7 @@ export default function HelpPage() {
               </li>
               <li>
                 Click anywhere on the map to move the pin. The glider forecast and
-                street-wave score reload for the new point. Panning the map leaves the
+                cloud behavior score reload for the new point. Panning the map leaves the
                 pin where you placed it.
               </li>
               <li>
@@ -262,9 +262,12 @@ export default function HelpPage() {
                 Drag the right edge of the panel to slide it wider or narrower.
               </li>
               <li>
-                Cloud street wave uses the same day-card layout. Each day shows stars,
-                a window, and the best street or wave outlook. Pick a day to see the
-                hour-by-hour table, then pick an hour to update the map overlay.
+                Cloud behavior uses the same day-card layout. Each day shows the most
+                likely cloud pattern. Pick a day to see the hour-by-hour table, where
+                the Forecast column is that hour’s most likely pattern. Pick an hour
+                to update the map overlay. In Full screen, the view adds thermal
+                spacing in miles and the wind through the thermal layer. Streets need
+                brisk surface wind, about 10 kt or more.
               </li>
               <li>
                 Click a colored street-wave marker to move the pin to that grid point.
@@ -277,23 +280,28 @@ export default function HelpPage() {
           </section>
 
           <section className="rounded-3xl border border-slate-800/80 bg-slate-900/70 p-5 shadow-xl backdrop-blur-sm sm:p-6">
-            <h2 className="text-lg font-bold text-violet-300">Street wave forecast</h2>
+            <h2 className="text-lg font-bold text-violet-300">Cloud behavior</h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
-              Hotspots can score whether cloud streets and{" "}
-              <strong className="text-slate-100">cloud street wave</strong> look likely,
-              using Open-Meteo forecast profiles. Street wave is convection wave above
+              Hotspots forecasts the most likely cloud pattern, including scattered
+              cumulus, cloud streets, blue thermals, and{" "}
+              <strong className="text-slate-100">cloud street wave</strong>, using
+              Open-Meteo forecast profiles. Street wave is convection wave above
               organized streets, not mountain / lee wave.
             </p>
             <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-slate-300">
               <li>
                 Open the weather panel and choose{" "}
-                <strong className="text-slate-100">Cloud street wave</strong>. Colored
-                markers and street-orientation lines appear on the map.
+                <strong className="text-slate-100">Cloud behavior</strong>. Colored
+                markers and street-orientation lines appear on the map when streets
+                or wave look likely.
               </li>
               <li>
-                Day cards show stars for the street-wave outlook. The hour-by-hour table
-                lists forecast, reachability, street heading, and shear. Selecting an hour
-                shows inversion height, wave start, and the supporting checks.
+                Day cards show the most likely cloud pattern. The hour-by-hour table
+                lists that pattern in the Forecast column, plus reachability, street
+                heading, and shear. Selecting an hour shows inversion height, wave
+                start, and the supporting checks. Full screen also shows thermal
+                spacing in miles, a course heading for along-track gaps, and the wind
+                profile.
               </li>
               <li>
                 The amber weather pin is the street-wave point. Click the map or a

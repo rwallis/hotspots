@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import CloudStreetBrief from "@/components/CloudStreetBrief";
 import GliderForecastView from "@/components/GliderForecastView";
 import StreetWaveForecastView from "@/components/StreetWaveForecastView";
+import { cloudPatternLabel } from "@/lib/forecast/cloudPattern";
 import {
   reachabilityLabel,
   verdictColor,
-  verdictLabel,
 } from "@/lib/forecast/streetWave";
 import type {
   GliderForecastDto,
@@ -37,6 +38,14 @@ type Props = {
 function feet(meters: number | null): string {
   if (meters == null) return "—";
   return `${Math.round(meters * 3.28084).toLocaleString()} ft`;
+}
+
+function formatHourLabel(value: string): string {
+  const hour = Number(value.slice(11, 13));
+  if (!Number.isFinite(hour)) return value;
+  const suffix = hour >= 12 ? "PM" : "AM";
+  const display = hour % 12 === 0 ? 12 : hour % 12;
+  return `${display} ${suffix}`;
 }
 
 const DEFAULT_PANEL_WIDTH = 380;
@@ -171,7 +180,7 @@ export default function WeatherPanel({
               : "bg-slate-800 text-slate-300 hover:bg-slate-700",
           ].join(" ")}
         >
-          Cloud street wave
+          Cloud behavior
         </button>
       </div>
 
@@ -210,6 +219,13 @@ export default function WeatherPanel({
               onSelectHour={onHourChange}
               expanded={expanded}
             />
+            {expanded && score && selectedHour && (
+              <CloudStreetBrief
+                key={selectedHour.time}
+                score={score}
+                hourLabel={formatHourLabel(selectedHour.time)}
+              />
+            )}
             {score && (
               <>
                 <div
@@ -217,14 +233,13 @@ export default function WeatherPanel({
                   style={{ borderColor: `${color}66`, background: `${color}18` }}
                 >
                   <div className="text-sm font-bold text-slate-100">
-                    {verdictLabel(score.verdict)}
+                    {cloudPatternLabel(score.cloudPattern)}
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                    {score.summary}
+                    {score.cloudPatternSummary}
                   </p>
                   <p className="mt-1 text-[11px] text-slate-400">
-                    Confidence {score.confidence}% ·{" "}
-                    {score.cumulusStreets ? "Cumulus streets" : "Blue streets possible"}
+                    {score.summary} Confidence {score.confidence}%.
                   </p>
                 </div>
 
@@ -283,9 +298,9 @@ export default function WeatherPanel({
               </>
             )}
             <p className="text-[10px] leading-snug text-slate-500">
-              Planning aid only. Stars rate the street-wave day from Open-Meteo
-              profiles. Click a day, then an hour, to update the map. Click the
-              map to move the weather pin.
+              Planning aid only. The forecast column shows the most likely cloud
+              pattern from Open-Meteo profiles. Click a day, then an hour, to
+              update the map. Click the map to move the weather pin.
             </p>
           </>
         )}
