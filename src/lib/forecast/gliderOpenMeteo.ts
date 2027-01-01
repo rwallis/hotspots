@@ -1,7 +1,9 @@
 import { scoreGliderDay, type GliderHourSample } from "@/lib/forecast/gliderForecast";
+import type { TempLevel } from "@/lib/forecast/soaringIndexes";
 import type { GliderForecastDto } from "@/lib/forecast/types";
 
 const OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast";
+const PROFILE_LEVELS = [1000, 975, 950, 925, 900, 850, 800, 700] as const;
 
 type OpenMeteoHourly = Record<string, Array<number | null> | string[]>;
 
@@ -52,10 +54,22 @@ export async function fetchGliderForecast(
       "cloud_cover",
       "wind_speed_10m",
       "wind_direction_10m",
+      "wind_gusts_10m",
       "boundary_layer_height",
       "cape",
       "wind_speed_850hPa",
       "wind_direction_850hPa",
+      "temperature_850hPa",
+      "dew_point_850hPa",
+      "geopotential_height_850hPa",
+      "temperature_700hPa",
+      "dew_point_700hPa",
+      "geopotential_height_700hPa",
+      "temperature_500hPa",
+      ...PROFILE_LEVELS.flatMap((pressure) => [
+        `temperature_${pressure}hPa`,
+        `geopotential_height_${pressure}hPa`,
+      ]),
     ].join(","),
     forecast_days: "7",
     wind_speed_unit: "kn",
@@ -87,6 +101,7 @@ export async function fetchGliderForecast(
       tempC,
       dewPointC,
       windKt,
+      windGustKt: hourlyNumber(payload.hourly, "wind_gusts_10m", index),
       windDir,
       precipMm: hourlyNumber(payload.hourly, "precipitation", index) ?? 0,
       cloudPct: hourlyNumber(payload.hourly, "cloud_cover", index) ?? 0,
@@ -94,6 +109,28 @@ export async function fetchGliderForecast(
       cape: hourlyNumber(payload.hourly, "cape", index),
       windAloftKt: hourlyNumber(payload.hourly, "wind_speed_850hPa", index),
       windAloftDir: hourlyNumber(payload.hourly, "wind_direction_850hPa", index),
+      elevationM: payload.elevation ?? 0,
+      temp850C: hourlyNumber(payload.hourly, "temperature_850hPa", index),
+      dew850C: hourlyNumber(payload.hourly, "dew_point_850hPa", index),
+      height850M: hourlyNumber(payload.hourly, "geopotential_height_850hPa", index),
+      temp700C: hourlyNumber(payload.hourly, "temperature_700hPa", index),
+      dew700C: hourlyNumber(payload.hourly, "dew_point_700hPa", index),
+      height700M: hourlyNumber(payload.hourly, "geopotential_height_700hPa", index),
+      temp500C: hourlyNumber(payload.hourly, "temperature_500hPa", index),
+      levels: PROFILE_LEVELS.flatMap((pressure) => {
+        const heightM = hourlyNumber(
+          payload.hourly,
+          `geopotential_height_${pressure}hPa`,
+          index,
+        );
+        const levelTempC = hourlyNumber(
+          payload.hourly,
+          `temperature_${pressure}hPa`,
+          index,
+        );
+        if (heightM == null || levelTempC == null) return [];
+        return [{ heightM, tempC: levelTempC } satisfies TempLevel];
+      }),
     };
     const date = time.slice(0, 10);
     const list = byDate.get(date) ?? [];

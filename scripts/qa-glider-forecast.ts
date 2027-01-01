@@ -4,6 +4,18 @@ function assert(condition: boolean, message: string) {
   if (!condition) throw new Error(message);
 }
 
+const noUpperAir = {
+  elevationM: 150,
+  temp850C: null,
+  dew850C: null,
+  height850M: null,
+  temp700C: null,
+  dew700C: null,
+  height700M: null,
+  temp500C: null,
+  levels: [] as { heightM: number; tempC: number }[],
+};
+
 function hoursFor(
   date: string,
   sample: Omit<GliderHourSample, "time">,
@@ -20,6 +32,7 @@ const goodDay = scoreGliderDay(
     tempC: 32,
     dewPointC: 16,
     windKt: 10,
+    windGustKt: 16,
     windDir: 180,
     precipMm: 0,
     cloudPct: 30,
@@ -27,6 +40,7 @@ const goodDay = scoreGliderDay(
     cape: 500,
     windAloftKt: 18,
     windAloftDir: 220,
+    ...noUpperAir,
   }),
   "2026-07-15",
 );
@@ -37,6 +51,7 @@ const rainDay = scoreGliderDay(
     tempC: 8,
     dewPointC: 7.5,
     windKt: 4,
+    windGustKt: 7,
     windDir: 20,
     precipMm: 2,
     cloudPct: 100,
@@ -44,6 +59,7 @@ const rainDay = scoreGliderDay(
     cape: 0,
     windAloftKt: 12,
     windAloftDir: 10,
+    ...noUpperAir,
   }),
   "2026-12-31",
 );

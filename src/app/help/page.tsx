@@ -252,7 +252,13 @@ export default function HelpPage() {
               <li>
                 The glider forecast uses the pin location. Each day card shows stars for how
                 good the day looks, plus a soaring window, wind, XC speed, thermal climb,
-                and cloud notes. Pick a day to see the hour-by-hour table.
+                and cloud notes. Pick a day to see the hour-by-hour table. Tap{" "}
+                <strong className="text-slate-100">Expand</strong> on the hourly table to
+                add temperature, trigger temperature, thermal index (TI), and K Index.
+                Climb is shown in knots, and wind includes gusts. Hover or tap Trigger, TI, or K for what the
+                numbers mean. Tap{" "}
+                <strong className="text-slate-100">Full screen</strong> to enlarge the
+                weather panel; the hourly indexes show automatically in that view.
               </li>
               <li>
                 Cloud street wave uses the same day-card layout. Each day shows stars,

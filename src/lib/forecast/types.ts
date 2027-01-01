@@ -94,10 +94,16 @@ export type GliderHourDto = {
   thermalTopFt: number;
   xcKt: number;
   windKt: number;
+  windGustKt: number | null;
   windDir: number;
   cloudPct: number;
   precipMm: number;
   soarable: boolean;
+  tempC: number;
+  triggerTempC: number | null;
+  thermalIndex: number | null;
+  thermalIndexLevelHpa: 850 | 700 | null;
+  kIndex: number | null;
 };
 
 export type GliderDayDto = {

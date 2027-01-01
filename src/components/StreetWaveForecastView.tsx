@@ -15,6 +15,7 @@ type Props = {
   selectedHour: string;
   onSelectDate: (date: string, bestHour: string | null) => void;
   onSelectHour: (hour: string) => void;
+  expanded?: boolean;
 };
 
 function formatHour(value: string): string {
@@ -33,6 +34,7 @@ export default function StreetWaveForecastView({
   selectedHour,
   onSelectDate,
   onSelectHour,
+  expanded = false,
 }: Props) {
   const selected =
     forecast?.days.find((day) => day.date === selectedDate) ??
@@ -47,7 +49,13 @@ export default function StreetWaveForecastView({
       {error && <p className="text-xs text-amber-400">{error}</p>}
       {forecast && (
         <>
-          <div className="grid grid-cols-2 gap-2">
+          <div
+            className={
+              expanded
+                ? "grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-7"
+                : "grid grid-cols-2 gap-2"
+            }
+          >
             {forecast.days.map((day) => {
               const active = selected?.date === day.date;
               return (
@@ -72,7 +80,7 @@ export default function StreetWaveForecastView({
                     {day.summary}
                   </p>
                   <ul className="mt-1 space-y-0.5 text-[10px] leading-snug text-slate-400">
-                    {day.bullets.slice(0, 4).map((bullet) => (
+                    {day.bullets.slice(0, expanded ? 6 : 4).map((bullet) => (
                       <li key={bullet}>• {bullet}</li>
                     ))}
                   </ul>

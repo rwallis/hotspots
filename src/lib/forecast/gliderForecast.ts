@@ -1,3 +1,10 @@
+import {
+  climbKt,
+  kIndex,
+  thermalIndex,
+  triggerTempC,
+  type TempLevel,
+} from "@/lib/forecast/soaringIndexes";
 import type { GliderDayDto, GliderHourDto } from "@/lib/forecast/types";
 
 export type GliderHourSample = {
@@ -5,6 +12,7 @@ export type GliderHourSample = {
   tempC: number;
   dewPointC: number;
   windKt: number;
+  windGustKt: number | null;
   windDir: number;
   precipMm: number;
   cloudPct: number;
@@ -12,6 +20,15 @@ export type GliderHourSample = {
   cape: number | null;
   windAloftKt: number | null;
   windAloftDir: number | null;
+  elevationM: number;
+  temp850C: number | null;
+  dew850C: number | null;
+  height850M: number | null;
+  temp700C: number | null;
+  dew700C: number | null;
+  height700M: number | null;
+  temp500C: number | null;
+  levels: TempLevel[];
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -68,16 +85,37 @@ export function isSoarableHour(sample: GliderHourSample, climbFpm: number): bool
 
 export function toGliderHour(sample: GliderHourSample): GliderHourDto {
   const climbFpm = estimateClimbFpm(sample);
+  const ti = thermalIndex({
+    surfaceTempC: sample.tempC,
+    elevationM: sample.elevationM,
+    temp850C: sample.temp850C,
+    height850M: sample.height850M,
+    temp700C: sample.temp700C,
+    height700M: sample.height700M,
+  });
   return {
     time: sample.time,
     climbFpm,
     thermalTopFt: estimateThermalTopFt(sample),
     xcKt: estimateXcKt(climbFpm, sample.windKt),
     windKt: Math.round(sample.windKt),
+    windGustKt:
+      sample.windGustKt != null ? Math.round(sample.windGustKt) : null,
     windDir: Math.round(sample.windDir),
     cloudPct: Math.round(sample.cloudPct),
     precipMm: sample.precipMm,
     soarable: isSoarableHour(sample, climbFpm),
+    tempC: sample.tempC,
+    triggerTempC: null,
+    thermalIndex: ti?.value ?? null,
+    thermalIndexLevelHpa: ti?.levelHpa ?? null,
+    kIndex: kIndex({
+      temp850C: sample.temp850C,
+      dew850C: sample.dew850C,
+      temp700C: sample.temp700C,
+      dew700C: sample.dew700C,
+      temp500C: sample.temp500C,
+    }),
   };
 }
 
@@ -137,7 +175,19 @@ export function scoreGliderDay(
   samples: GliderHourSample[],
   today: string,
 ): GliderDayDto {
-  const hours = samples.map(toGliderHour);
+  const morning =
+    samples.find((sample) => hourOf(sample.time) === 9) ?? samples[0] ?? null;
+  const dayTriggerTempC = morning
+    ? triggerTempC({
+        elevationM: morning.elevationM,
+        surfaceTempC: morning.tempC,
+        levels: morning.levels,
+      })
+    : null;
+  const hours = samples.map((sample) => ({
+    ...toGliderHour(sample),
+    triggerTempC: dayTriggerTempC,
+  }));
   const soarable = hours.filter((hour) => hour.soarable);
   const stars = starsForDay(hours, samples);
   const best = hours.reduce(
@@ -148,10 +198,16 @@ export function scoreGliderDay(
       thermalTopFt: 0,
       xcKt: 0,
       windKt: 0,
+      windGustKt: null,
       windDir: 0,
       cloudPct: 0,
       precipMm: 0,
       soarable: false,
+      tempC: 0,
+      triggerTempC: null,
+      thermalIndex: null,
+      thermalIndexLevelHpa: null,
+      kIndex: null,
     },
   );
   const windowStart = soarable[0]?.time ?? null;
@@ -188,7 +244,7 @@ export function scoreGliderDay(
   }
   if (best.climbFpm >= 140) {
     bullets.push(
-      `${best.climbFpm} ft/min thermals up to ${best.thermalTopFt.toLocaleString()} ft`,
+      `${climbKt(best.climbFpm).toFixed(1)} kt thermals up to ${best.thermalTopFt.toLocaleString()} ft`,
     );
   } else {
     bullets.push("Weak or no usable thermals");

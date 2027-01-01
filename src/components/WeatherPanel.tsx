@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import GliderForecastView from "@/components/GliderForecastView";
 import StreetWaveForecastView from "@/components/StreetWaveForecastView";
 import {
@@ -57,6 +58,21 @@ export default function WeatherPanel({
   onSelectStreetDate,
   onHourChange,
 }: Props) {
+  const [expanded, setExpanded] = useState(false);
+
+  if (!open && expanded) {
+    setExpanded(false);
+  }
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setExpanded(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [expanded]);
+
   if (!open) return null;
 
   const selectedDay =
@@ -72,7 +88,14 @@ export default function WeatherPanel({
   const color = score ? verdictColor(score.verdict) : "#64748b";
 
   return (
-    <div className="pointer-events-auto absolute bottom-16 left-3 top-14 flex w-[min(100%-1.5rem,380px)] flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-950/92 shadow-2xl backdrop-blur-md sm:bottom-3 sm:top-16">
+    <div
+      className={[
+        "pointer-events-auto absolute flex flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-950/92 shadow-2xl backdrop-blur-md",
+        expanded
+          ? "inset-x-2 bottom-2 top-14 z-[1100] sm:inset-x-3 sm:bottom-3 sm:top-16"
+          : "bottom-16 left-3 top-14 w-[min(100%-1.5rem,380px)] sm:bottom-3 sm:top-16",
+      ].join(" ")}
+    >
       <div className="flex items-start justify-between gap-2 border-b border-slate-800 px-3 py-2.5">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-sky-400">
@@ -85,13 +108,23 @@ export default function WeatherPanel({
             </p>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-400 hover:bg-slate-800 hover:text-slate-200"
-        >
-          Hide
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setExpanded((value) => !value)}
+            className="rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+            aria-pressed={expanded}
+          >
+            {expanded ? "Collapse" : "Full screen"}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+          >
+            Hide
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-1 border-b border-slate-800 p-2">
@@ -142,6 +175,7 @@ export default function WeatherPanel({
             forecast={gliderForecast}
             selectedDate={selectedDate}
             onSelectDate={onSelectDate}
+            expanded={expanded}
           />
         ) : (
           <>
@@ -153,6 +187,7 @@ export default function WeatherPanel({
               selectedHour={selectedHour?.time ?? hour}
               onSelectDate={onSelectStreetDate}
               onSelectHour={onHourChange}
+              expanded={expanded}
             />
             {score && (
               <>
